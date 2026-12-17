@@ -1,0 +1,4 @@
+# Only the code of the pipeline is tracked; figures, runs and local material stay out.
+/*
+!/.gitignore
+!/svg-refine/

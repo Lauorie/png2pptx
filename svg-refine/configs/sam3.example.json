@@ -1,0 +1,226 @@
+{
+ "content_distance": 22.0,
+ "content_min_area": 12,
+ "content_faint_distance": 6.0,
+ "content_faint_area": 3000,
+ "content_faint_seed": 400,
+ "content_faint_depth": 3,
+ "fidelity": {
+  "view_width": 1600,
+  "blur_sigma": 0.6,
+  "text_blur_em": 0.1,
+  "stroke_blur_width": 1.0,
+  "dash_blur_period": 0.5,
+  "align_px": 2,
+  "delta_e": 7.0,
+  "coarse_delta_e": 7.0,
+  "text_max_flaw_px": 8,
+  "detail_sigma": 1.5,
+  "detail_floor": 2.0,
+  "detail_ratio": 2.0,
+  "min_share": 0.9,
+  "max_flaw_px": 8,
+  "mend_share": 0.03
+ },
+ "overlays": {
+  "probe_scale": 0.5,
+  "inside_share": 0.5,
+  "thin_px": 4.0,
+  "inpaint_radius": 6,
+  "drawing_min_elements": 3,
+  "drawing_gap_px": 2,
+  "promotion_rounds": 8,
+  "ground_align_px": 1
+ },
+ "glyphs": {
+  "ink_delta_e": 45.0,
+  "pad_em": 0.6,
+  "max_height_em": 1.6,
+  "width_share": 0.2,
+  "rule_em": 0.25,
+  "search_em": 1.5,
+  "blur_em": 0.1,
+  "extent_em": 0.3,
+  "ink_share": 0.2,
+  "profile_em": 0.15,
+  "weight_tolerance": 0.4,
+  "height_tolerance": 0.25,
+  "size_tolerance": 0.07,
+  "min_view_px": 12.0,
+  "other_face_margin": 0.15,
+  "min_match": 0.4,
+  "min_ink": 0.5
+ },
+ "text": {
+  "sans": {
+   "family": "Arial",
+   "regular": "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+   "bold": "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+   "italic": "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf",
+   "bold_italic": "/usr/share/fonts/truetype/liberation/LiberationSans-BoldItalic.ttf"
+  },
+  "serif": {
+   "family": "Times New Roman",
+   "regular": "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+   "bold": "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+   "italic": "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
+   "bold_italic": "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf"
+  },
+  "monospace": {
+   "family": "Courier New",
+   "regular": "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+   "bold": "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
+   "italic": "/usr/share/fonts/truetype/liberation/LiberationMono-Italic.ttf",
+   "bold_italic": "/usr/share/fonts/truetype/liberation/LiberationMono-BoldItalic.ttf"
+  },
+  "handwriting": {
+   "family": "Comic Sans MS",
+   "regular": "/home/juli/.local/share/fonts/comicrelief/ComicRelief-Regular.ttf",
+   "bold": "/home/juli/.local/share/fonts/comicrelief/ComicRelief-Bold.ttf",
+   "italic": "/home/juli/.local/share/fonts/comicrelief/ComicRelief-Regular.ttf",
+   "bold_italic": "/home/juli/.local/share/fonts/comicrelief/ComicRelief-Bold.ttf"
+  },
+  "east_asian_sans": {
+   "family": "Microsoft YaHei",
+   "regular": "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc#2",
+   "bold": "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc#2",
+   "italic": "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc#2",
+   "bold_italic": "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc#2"
+  },
+  "east_asian_serif": {
+   "family": "SimSun",
+   "regular": "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc#2",
+   "bold": "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc#2",
+   "italic": "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc#2",
+   "bold_italic": "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc#2"
+  },
+  "min_ratio": 0.6,
+  "max_ratio": 1.6
+ },
+ "shapes": {
+  "pad_share": 0.25,
+  "min_pad_px": 6,
+  "min_ratio": 0.5,
+  "max_ratio": 2.0,
+  "search_px": 400,
+  "grid": 6,
+  "colours": 4
+ },
+ "drift": {
+  "view_px": 800,
+  "blur_px": 1.0,
+  "max_share": 0.1
+ },
+ "partition": {
+  "min_main_fraction": 0.8,
+  "min_area": 300,
+  "iou_limit": 0.6,
+  "contain": 0.85,
+  "grow": 5,
+  "min_residual": 400,
+  "piece_gap": 12,
+  "split_area": 20000,
+  "outline_luma": 110,
+  "min_segment": 1500
+ },
+ "trace": {
+  "dilate": 2,
+  "under_tolerance": 8,
+  "under_class": 8.0,
+  "colour_tolerance": 6.0,
+  "max_colours": 32,
+  "sample": 20000,
+  "speckle": 4,
+  "max_paths_per_kpx": 8.0,
+  "drawing_paths": 300,
+  "drawing_flaw": 0.003,
+  "drawing_grain": 2.0,
+  "drawing_tone_share": 0.0,
+  "supersample": 4,
+  "supersample_pixels": 4000000,
+  "rim_px": 1.5,
+  "mix_distance": 24.0,
+  "mix_margin": 0.1,
+  "mix_sample": 2000
+ },
+ "lines": {
+  "max_width": 4.0,
+  "min_width": 0.4,
+  "min_length": 20.0,
+  "min_segment": 8.0,
+  "tolerance": 1.0,
+  "head_size": 8.0,
+  "min_dashes": 4,
+  "max_dash_gap": 3.0,
+  "through": 20.0,
+  "curve_turn": 40.0
+ },
+ "reader": {
+  "kind": "rapidocr",
+  "params": {},
+  "min_confidence": 0.5,
+  "min_similarity": 0.7,
+  "exact_below": 2,
+  "reach": 0.08,
+  "distance_weight": 0.3,
+  "piece_reach": 0.5,
+  "piece_similarity": 0.5,
+  "piece_gap": 3.0
+ },
+ "segmenter": {
+  "kind": "sam3-remote",
+  "params": {
+   "ssh_target": "USER@HOST",
+   "ssh_port": 22,
+   "remote_dir": "/PATH/ON/SERVER/svgrefine",
+   "url": "http://127.0.0.1:PORT",
+   "categories": "all",
+   "threshold": 0.3,
+   "timeout": 900,
+   "weights": "finetuned"
+  }
+ },
+ "photos": {
+  "kind": "sam3-remote",
+  "params": {
+   "ssh_target": "USER@HOST",
+   "ssh_port": 22,
+   "remote_dir": "/PATH/ON/SERVER/svgrefine",
+   "url": "http://127.0.0.1:PORT",
+   "categories": [
+    "photo"
+   ],
+   "threshold": 0.5,
+   "timeout": 900,
+   "weights": "original"
+  },
+  "max_share": 0.25,
+  "min_area": 400,
+  "min_fill": 0.8
+ },
+ "naming": {
+  "leader_reach_em": 1.0,
+  "region_radius": 15,
+  "label_reach_em": 1.2
+ },
+ "converter": {
+  "python": "../svg-to-pptx/.venv/bin/python",
+  "max_path_cost": 2000000,
+  "max_markup_bytes": 33554432,
+  "text_raise_em": 0.18,
+  "timeout_s": 300,
+  "delivery_rounds": 3,
+  "max_drawn": 10000,
+  "budget_share": 0.85
+ },
+ "shading": {
+  "min_area": 400,
+  "stops": 16,
+  "min_share": 0.6,
+  "min_range": 12.0,
+  "max_step": 0.4,
+  "ground_share": 0.9,
+  "grounds": false,
+  "regions": false
+ }
+}
