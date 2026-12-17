@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "svgpptx"
+description = "Convert SVG figures into editable single-slide PPTX files"
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "AGPL-3.0-only" }  # follows from the svg2ooxml dependency
+dynamic = ["version"]
+dependencies = [
+    "svg2ooxml==0.8.2",  # the repairs target exactly this release
+    "python-pptx>=1.0.2",
+    "Pillow>=10.0",
+    "lxml>=4.9",
+    "html5lib==1.1",
+    "tinycss2>=1.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.5", "lxml-stubs", "types-html5lib"]
+
+[project.scripts]
+svgpptx = "svgpptx.cli:main"
+svgpptx-check = "svgpptx.check:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "svgpptx.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+markers = ["corpus: converts the real SVG corpus named by SVGPPTX_CORPUS (slow, optional)"]
+
+[tool.ruff]
+line-length = 140
+src = ["src", "tests", "."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "C4", "SIM", "RET", "PL"]
+ignore = ["PLR2004", "PLR0913", "PLR0912", "PLR0915", "PLR0911", "E501"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["src", "acceptance"]
+warn_unused_ignores = true
+warn_return_any = true
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["svg2ooxml.*", "pptx.*", "tinycss2.*"]
+ignore_missing_imports = true

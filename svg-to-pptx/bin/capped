@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Run a command inside its own memory-capped cgroup at low CPU and IO priority.
+# A runaway process is killed inside this scope instead of taking the machine (or the tmux session) down.
+#   bin/capped [-m 8G] command args...
+set -euo pipefail
+limit="${CAPPED_MEMORY:-8G}"
+if [[ "${1:-}" == "-m" ]]; then limit="$2"; shift 2; fi
+exec systemd-run --user --scope --quiet --collect -p MemoryMax="$limit" -p MemorySwapMax=0 -p OOMPolicy=continue \
+    nice -n 10 ionice -c2 -n7 "$@"

@@ -75,10 +75,10 @@
   },
   "handwriting": {
    "family": "Comic Sans MS",
-   "regular": "/home/juli/.local/share/fonts/comicrelief/ComicRelief-Regular.ttf",
-   "bold": "/home/juli/.local/share/fonts/comicrelief/ComicRelief-Bold.ttf",
-   "italic": "/home/juli/.local/share/fonts/comicrelief/ComicRelief-Regular.ttf",
-   "bold_italic": "/home/juli/.local/share/fonts/comicrelief/ComicRelief-Bold.ttf"
+   "regular": "~/.local/share/fonts/comicrelief/ComicRelief-Regular.ttf",
+   "bold": "~/.local/share/fonts/comicrelief/ComicRelief-Bold.ttf",
+   "italic": "~/.local/share/fonts/comicrelief/ComicRelief-Regular.ttf",
+   "bold_italic": "~/.local/share/fonts/comicrelief/ComicRelief-Bold.ttf"
   },
   "east_asian_sans": {
    "family": "Microsoft YaHei",

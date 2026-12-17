@@ -1,0 +1,98 @@
+diff --git a/deploy/sam/code/engine.py b/deploy/sam/code/engine.py
+index 194f673..897aa40 100644
+--- a/deploy/sam/code/engine.py
++++ b/deploy/sam/code/engine.py
+@@ -25,10 +25,11 @@ def select_categories(requested, available):
+     if any(not isinstance(name, str) for name in requested):
+         raise ValueError('Each category must be a string')
+     by_name = {category['name']: category for category in available}
+-    unknown = set(requested) - by_name.keys()
+-    if unknown:
+-        raise ValueError('Unknown categories: ' + ', '.join(sorted(unknown)))
+-    return [by_name[name] for name in dict.fromkeys(requested)]
++    # A name outside the manifest is a free text prompt (SAM3 takes any concept): id 0 marks it as such.
++    if any(not name.strip() for name in requested):
++        raise ValueError('Each category must be a nonempty string')
++    return [by_name.get(name, {'id': 0, 'name': name, 'supercategory': 'free_text'})
++            for name in dict.fromkeys(requested)]
+ 
+ 
+ def mask_geometry(mask):
+@@ -104,6 +105,21 @@ class SamEngine:
+         self.model = model.cuda().eval()
+         self.processor = Sam3Processor(self.model, resolution=int(config['resolution']),
+                                        confidence_threshold=float(config['sam_threshold']))
++        # The released weights beside the fine-tuned ones: fine-tuning on shape categories cost the model its
++        # other concepts (a photograph), which requests ask for with weights='original'.
++        self.original = None
++        if config.get('original_checkpoint_path'):
++            released = torch.load(config['original_checkpoint_path'], map_location='cpu', mmap=True, weights_only=False)
++            other = build_sam3_image_model(
++                bpe_path=str(repository / 'sam3/assets/bpe_simple_vocab_16e6.txt.gz'),
++                device='cpu', load_from_HF=False, enable_segmentation=True)
++            wanted = other.state_dict().keys()
++            # The release holds the image detector beside a video tracker.
++            other.load_state_dict({k[len('detector.'):]: v for k, v in released.items()
++                                   if k.startswith('detector.') and k[len('detector.'):] in wanted}, strict=True)
++            del released
++            self.original = Sam3Processor(other.cuda().eval(), resolution=int(config['resolution']),
++                                          confidence_threshold=float(config['sam_threshold']))
+         properties = torch.cuda.get_device_properties(0)
+         gpu_uuid = str(properties.uuid)
+         if not gpu_uuid.startswith('GPU-'):
+@@ -141,6 +157,10 @@ class SamEngine:
+         if not Path(request['image']).is_file():
+             raise ValueError('Input image does not exist on the worker')
+         select_categories(request.get('categories', self.config['categories']), self.available)
++        if request.get('weights', 'finetuned') not in ('finetuned', 'original'):
++            raise ValueError("weights must be 'finetuned' or 'original'")
++        if request.get('weights') == 'original' and self.original is None:
++            raise ValueError('This service was started without the original weights')
+         if 'output' in request and (not isinstance(request['output'], str)
+                                    or not Path(request['output']).is_absolute()):
+             raise ValueError('output must be an absolute directory path')
+@@ -150,6 +170,7 @@ class SamEngine:
+         from PIL import Image, ImageDraw
+         self.validate(request)
+         threshold = request_threshold(request, self.config['sam_threshold'])
++        processor = self.original if request.get('weights') == 'original' else self.processor
+         export_probabilities = request.get('save_probabilities', False)
+         probability_floor = request.get('probability_floor', 0.01)
+         started = time.monotonic()
+@@ -165,11 +186,11 @@ class SamEngine:
+         with self.torch.inference_mode(), self.torch.autocast('cuda', dtype=self.torch.bfloat16):
+             # Every request sets its own value, including requests using the default.
+             # The server serializes inference, so this processor is never shared concurrently.
+-            self.processor.set_confidence_threshold(threshold)
+-            state = self.processor.set_image(image)
++            processor.set_confidence_threshold(threshold)
++            state = processor.set_image(image)
+             for category in categories:
+-                self.processor.reset_all_prompts(state)
+-                state = self.processor.set_text_prompt(category['name'], state)
++                processor.reset_all_prompts(state)
++                state = processor.set_text_prompt(category['name'], state)
+                 for index, (box, score, tensor) in enumerate(zip(state['boxes'], state['scores'], state['masks'])):
+                     mask = tensor.squeeze().cpu().numpy().astype(np.uint8)
+                     if not mask.any() and not export_probabilities:
+diff --git a/deploy/standalone/start_sam.sh b/deploy/standalone/start_sam.sh
+index 253a2c5..98efd80 100755
+--- a/deploy/standalone/start_sam.sh
++++ b/deploy/standalone/start_sam.sh
+@@ -10,6 +10,7 @@
+ #   PNG2PPTX_SAM_PYTHON  interpreter of the SAM3 environment
+ # Optional environment:
+ #   CUDA_VISIBLE_DEVICES  GPU to use; the service needs exactly one
++#   PNG2PPTX_SAM_ORIGINAL  released SAM3 checkpoint served beside the fine-tuned one (requests with weights=original)
+ #   POD_IP                address written to RUN_DIR/endpoint.json; default 127.0.0.1
+ set -euo pipefail
+ 
+@@ -29,6 +30,8 @@ import json, os, sys
+ path = sys.argv[1]
+ config = json.load(open(path))
+ config["idle_resume_seconds"] = 10**9
++if os.environ.get("PNG2PPTX_SAM_ORIGINAL"):
++    config["original_checkpoint_path"] = os.environ["PNG2PPTX_SAM_ORIGINAL"]
+ if os.environ.get("PNG2PPTX_SAM_PORT"):
+     config["port"] = int(os.environ["PNG2PPTX_SAM_PORT"])
+ json.dump(config, open(path, "w"), indent=2)

@@ -1,0 +1,73 @@
+# Snapshot of the W3C SVG 1.1 (Second Edition) indexes, the primary source of the feature matrix rows.
+# Retrieved with curl on the date below; names extracted from the pages' <span class="element-name">,
+# "attr-name" (appendix M.1 "Regular attributes" only) and "prop-name" markup. Do not edit by hand.
+# sha256 of the pages as retrieved:
+#   eltindex.html 202cb31a67cc2e6522b3711dc147d96bd82378c7eec0c136a1b6929069c64cab
+#   attindex.html 48f5bb0dd98392d09755750160a2ae2acf2ede09ccae99ff4d56d32c881a1886
+#   propidx.html  4e060a19ac1dfceb2946f4e789d7e93c83295f0df39fdf76a9ed5c63eca789aa
+
+[source]
+retrieved = "2026-12-11"
+urls = [
+    "https://www.w3.org/TR/SVG11/eltindex.html",
+    "https://www.w3.org/TR/SVG11/attindex.html",
+    "https://www.w3.org/TR/SVG11/propidx.html",
+]
+
+[index]
+# 80 elements
+elements = [
+    "a", "altGlyph", "altGlyphDef", "altGlyphItem", "animate", "animateColor", "animateMotion",
+    "animateTransform", "circle", "clipPath", "color-profile", "cursor", "defs", "desc", "ellipse", "feBlend",
+    "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting",
+    "feDisplacementMap", "feDistantLight", "feFlood", "feFuncA", "feFuncB", "feFuncG", "feFuncR",
+    "feGaussianBlur", "feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset", "fePointLight",
+    "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence", "filter", "font", "font-face",
+    "font-face-format", "font-face-name", "font-face-src", "font-face-uri", "foreignObject", "g", "glyph",
+    "glyphRef", "hkern", "image", "line", "linearGradient", "marker", "mask", "metadata", "missing-glyph",
+    "mpath", "path", "pattern", "polygon", "polyline", "radialGradient", "rect", "script", "set", "stop",
+    "style", "svg", "switch", "symbol", "text", "textPath", "title", "tref", "tspan", "use", "view", "vkern",
+]
+# 214 regular attributes
+attributes = [
+    "accent-height", "accumulate", "additive", "alphabetic", "amplitude", "arabic-form", "ascent",
+    "attributeName", "attributeType", "azimuth", "baseFrequency", "baseProfile", "bbox", "begin", "bias",
+    "by", "calcMode", "cap-height", "class", "clipPathUnits", "contentScriptType", "contentStyleType", "cx",
+    "cy", "d", "descent", "diffuseConstant", "divisor", "dur", "dx", "dy", "edgeMode", "elevation", "end",
+    "exponent", "externalResourcesRequired", "fill", "filterRes", "filterUnits", "font-family", "font-size",
+    "font-stretch", "font-style", "font-variant", "font-weight", "format", "from", "fx", "fy", "g1", "g2",
+    "glyph-name", "glyphRef", "gradientTransform", "gradientUnits", "hanging", "height", "horiz-adv-x",
+    "horiz-origin-x", "horiz-origin-y", "id", "ideographic", "in", "in2", "intercept", "k", "k1", "k2", "k3",
+    "k4", "kernelMatrix", "kernelUnitLength", "keyPoints", "keySplines", "keyTimes", "lang", "lengthAdjust",
+    "limitingConeAngle", "local", "markerHeight", "markerUnits", "markerWidth", "maskContentUnits",
+    "maskUnits", "mathematical", "max", "media", "method", "min", "mode", "name", "numOctaves", "offset",
+    "onabort", "onactivate", "onbegin", "onclick", "onend", "onerror", "onfocusin", "onfocusout", "onload",
+    "onmousedown", "onmousemove", "onmouseout", "onmouseover", "onmouseup", "onrepeat", "onresize",
+    "onscroll", "onunload", "onzoom", "operator", "order", "orient", "orientation", "origin",
+    "overline-position", "overline-thickness", "panose-1", "path", "pathLength", "patternContentUnits",
+    "patternTransform", "patternUnits", "points", "pointsAtX", "pointsAtY", "pointsAtZ", "preserveAlpha",
+    "preserveAspectRatio", "primitiveUnits", "r", "radius", "refX", "refY", "rendering-intent", "repeatCount",
+    "repeatDur", "requiredExtensions", "requiredFeatures", "restart", "result", "rotate", "rx", "ry", "scale",
+    "seed", "slope", "spacing", "specularConstant", "specularExponent", "spreadMethod", "startOffset",
+    "stdDeviation", "stemh", "stemv", "stitchTiles", "strikethrough-position", "strikethrough-thickness",
+    "string", "style", "surfaceScale", "systemLanguage", "tableValues", "target", "targetX", "targetY",
+    "textLength", "title", "to", "transform", "type", "u1", "u2", "underline-position", "underline-thickness",
+    "unicode", "unicode-range", "units-per-em", "v-alphabetic", "v-hanging", "v-ideographic",
+    "v-mathematical", "values", "version", "vert-adv-y", "vert-origin-x", "vert-origin-y", "viewBox",
+    "viewTarget", "width", "widths", "x", "x-height", "x1", "x2", "xChannelSelector", "xlink:actuate",
+    "xlink:arcrole", "xlink:href", "xlink:role", "xlink:show", "xlink:title", "xlink:type", "xml:base",
+    "xml:lang", "xml:space", "y", "y1", "y2", "yChannelSelector", "z", "zoomAndPan",
+]
+# 61 properties
+properties = [
+    "alignment-baseline", "baseline-shift", "clip", "clip-path", "clip-rule", "color", "color-interpolation",
+    "color-interpolation-filters", "color-profile", "color-rendering", "cursor", "direction", "display",
+    "dominant-baseline", "enable-background", "fill", "fill-opacity", "fill-rule", "filter", "flood-color",
+    "flood-opacity", "font", "font-family", "font-size", "font-size-adjust", "font-stretch", "font-style",
+    "font-variant", "font-weight", "glyph-orientation-horizontal", "glyph-orientation-vertical",
+    "image-rendering", "kerning", "letter-spacing", "lighting-color", "marker", "marker-end", "marker-mid",
+    "marker-start", "mask", "opacity", "overflow", "pointer-events", "shape-rendering", "stop-color",
+    "stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin",
+    "stroke-miterlimit", "stroke-opacity", "stroke-width", "text-anchor", "text-decoration", "text-rendering",
+    "unicode-bidi", "visibility", "word-spacing", "writing-mode",
+]

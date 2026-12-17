@@ -10,3 +10,4 @@ __pycache__/
 .env
 .env.*
 configs/gpuhub-sam3.json
+configs/sam3.json

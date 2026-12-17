@@ -1,0 +1,85 @@
+# svg-to-pptx 验收阈值
+#
+# 状态：FROZEN（用户 2026-12-11 确认）。此后任何改动都必须
+# 由用户书面决定，并在 acceptance/threshold_changes.md 里记一条（日期、谁、为什么、
+# 改动前后的值）。验收报告会打印本文件的 sha256 和它的提交号。
+#
+# 这些数是在没有任何真 PowerPoint / WPS 测量结果的情况下先验给出的，没有对着开发集调过。
+# 开发集达不到 = 不通过，要修的是转换器，不是这里的数。
+
+[status]
+frozen = true
+
+# ---- 结构正确性（证据等级：外部工具）-----------------------------------------
+[schema]
+ecma376_xsd_errors_max = 0        # 每个 XML 部件按 ECMA-376 Transitional XSD 校验
+openxml_sdk_errors_max = 0        # Open XML SDK OpenXmlValidator，Office2016 / 2019 / Microsoft365 三档
+opc_errors_max = 0                # 内容类型、关系指向、部件命名
+
+# ---- 在真软件里打开（证据等级：外部工具；没有 Windows 结果时这一节记为"未验证"）----
+[open]
+powerpoint_repair_prompts_max = 0
+wps_repair_prompts_max = 0
+open_failures_max = 0
+positive_controls_detected_min = 1.0   # 故意损坏的对照文件必须 100% 被检测脚本抓到，否则整轮作废
+
+# ---- 内容 ---------------------------------------------------------------------
+[text]
+# 召回率 = PPTX 原生文本框里找到的字符数 / SVG 中被渲染出来的文字字符数
+# 两边都做 NFKC 归一并去掉全部空白后按"每个 <text> 元素一条"做多重集匹配；逐图都必须达标。
+recall_min = 1.0
+
+[raster]
+# PPTX 里的图片数 − SVG 中被渲染的 <image> 数（<use> 展开后）。逐图都必须 ≤ 0。
+extra_pictures_max = 0
+# 另外：任何矢量元素、任何文字都不允许变成图片（由特性表里的逐项测试保证）。
+
+# ---- 画面（证据等级：外部工具 = 同一台 Windows 上 Chromium 渲染 SVG 对比 PowerPoint/WPS 导出图）
+[ssim]
+# 方法写死：两张图都缩放到长边 1600 px、白底、转灰度；scikit-image structural_similarity，
+# gaussian_weights=True, sigma=1.5, data_range=255；不做对齐、不做模糊。
+long_edge_px = 1600
+min = 0.90                        # 全集最差一张
+p5 = 0.93                         # 5 分位数（线性插值）
+tile_grid = 8                     # 8×8 分块
+tile_min = 0.60                   # 任何一张图的最差分块（抓"局部整块丢失"，全图分数发现不了）
+# 2026-12-11 用户决定新增：实测线条图丢掉右半张时全图 SSIM 仍有 0.96、最差分块 0.75，上面两道门槛拦不住。
+# 边缘召回率 = 参考图的边缘（Sobel 幅值 > 0.08）中，候选图在 4 px 内也有边缘的比例；同一情形下约 0.5。
+edge_recall_min = 0.90            # 每一张图
+
+[text_box]
+# 每个文本框：Chromium 里 <text> 的包围盒 对比 PowerPoint 报告的文字墨迹范围
+# （TextFrame2.TextRange.Bound*）。没有 Windows 结果时只能用 XML 里的 xfrm，记为"未验证"。
+iou_median_min = 0.75
+iou_p5_min = 0.50
+
+# 端到端（原始 PNG 对比 PowerPoint 导出图）：逐图报告 SSIM 和热图，不设门槛，
+# 因为它包含上游 PNG→SVG 模型的误差，不是本工具能修的；但报告必须列出最差的 10 张。
+
+# ---- 测试本身 -----------------------------------------------------------------
+[tests]
+fix_ledger_caught_min = 1.0       # 每项修复关掉后至少一条测试变红
+feature_cells_with_test_min = 1.0 # 特性表每一格至少一条存在的测试
+branch_coverage_min = 0.90
+mutation_score_min = 0.80         # 幸存变异逐个归因：等价变异写明理由，否则补测试
+
+# ---- 健壮性 -------------------------------------------------------------------
+[robustness]
+crashes_max = 0                   # 未被转成 ConversionResult 的异常、段错误、被信号杀死
+hangs_max = 0                     # 单次转换超过 deadline_seconds
+deadline_seconds = 60
+leftover_files_max = 0            # 目标目录里除目标文件外的任何文件；TMPDIR 里的任何残留
+writes_outside_target_max = 0     # strace 观察到的、目标目录和 TMPDIR 之外的写/建/删/改名
+reads_outside_allowed_max = 0     # 输入文件、解释器与库、系统字体/locale 之外的读
+network_calls_max = 0
+fuzz_cases_min = 20000
+
+# ---- 性能（开发集；ecs.c6.4xlarge）---------------------------------------------
+[performance]
+p95_seconds_max = 5.0
+peak_rss_mb_max = 600
+soak_workers = 8
+soak_minutes = 30
+soak_failures_max = 0
+soak_rss_growth_max = 0.10        # 第 5 分钟到结束，每个进程 RSS 增长比例
+soak_nondeterministic_outputs_max = 0   # 同一输入重复转换，解包后的部件必须逐字节相同

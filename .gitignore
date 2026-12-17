@@ -1,4 +1,14 @@
 # Only the code of the pipeline is tracked; figures, runs and local material stay out.
 /*
 !/.gitignore
+!/.env.example
+!/README.md
+!/bin/
+!/scripts/
+!/png2svg/
+!/sam3-service/
 !/svg-refine/
+!/svg-to-pptx/
+__pycache__/
+.claude/
+/svg-to-pptx/docs/superpowers/

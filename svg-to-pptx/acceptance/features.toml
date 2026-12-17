@@ -1,0 +1,2548 @@
+# SVG feature-support matrix: what svgpptx supports, row by row, each status proven by tests.
+#
+# One [[feature]] per row; every key is required, no other key is allowed (acceptance/features.py):
+#   id      "<group>.<name>", unique
+#   group   one of the groups of the Task 2 brief (acceptance.features.GROUPS)
+#   status  supported   - the tests assert the DrawingML structure and the geometry numbers the
+#                         feature determines (position, size, angle, colour)
+#           approximate - the tests assert which approximation is used and an error bound
+#           unsupported - the tests assert ConversionWarning.UNSUPPORTED_FEATURE, the id in
+#                         stats["unsupported"], the rest of the drawing intact and no rasterisation;
+#                         src/svgpptx/unsupported.py must have a detector for the id
+#           pending     - no test yet (Task 2 in progress); tests must then be empty
+#   tests   pytest node ids relative to the repository root; a parametrised test may be named
+#           without its [..] suffix to cover all its cases
+#   note    what the row covers
+#
+# Rows come from the W3C SVG 1.1 element/attribute/property indexes (acceptance/svg11_index.toml),
+# SVG 2 / CSS features real files use, and the development corpus (docs/feature-inventory.md);
+# acceptance/feature_names.toml maps every such name to its rows. Meta-tests: tests/test_feature_matrix.py.
+
+# ======== canvas: 画布与单位 ========
+
+[[feature]]
+id = "canvas.size"
+group = "canvas"
+status = "pending"
+tests = []
+note = "Root width/height in user units or px set the slide size; objects keep their position on it (root x/y are ignored)."
+
+[[feature]]
+id = "canvas.viewbox"
+group = "canvas"
+status = "pending"
+tests = []
+note = "viewBox scaling and a non-zero min-x/min-y offset, incl. content at negative coordinates. Existing test_robustness.py::test_package_opens_and_has_the_aspect_ratio_of_the_viewbox asserts the slide aspect only (no slide size, no object position)."
+
+[[feature]]
+id = "canvas.no-viewbox"
+group = "canvas"
+status = "pending"
+tests = []
+note = "Root with width/height but no viewBox."
+
+[[feature]]
+id = "canvas.no-size"
+group = "canvas"
+status = "pending"
+tests = []
+note = "Root with a viewBox but no width/height (both default to 100%)."
+
+[[feature]]
+id = "canvas.percent-size"
+group = "canvas"
+status = "pending"
+tests = []
+note = "Root width/height in % (e.g. 100%): the viewBox decides. Existing test_robustness.py::test_percentage_sized_root_uses_the_viewbox asserts the slide aspect only."
+
+[[feature]]
+id = "canvas.root-preserve-aspect-ratio"
+group = "canvas"
+status = "pending"
+tests = []
+note = "preserveAspectRatio on the root when the width/height aspect differs from the viewBox (meet/slice/none, alignment)."
+
+[[feature]]
+id = "canvas.units-user-px"
+group = "canvas"
+status = "pending"
+tests = []
+note = "Unitless lengths and px (1px = 1 user unit) on every length attribute and property."
+
+[[feature]]
+id = "canvas.units-absolute"
+group = "canvas"
+status = "pending"
+tests = []
+note = "pt, pc, mm, cm, in (and CSS Q) lengths, on the root and on elements."
+
+[[feature]]
+id = "canvas.units-font-relative"
+group = "canvas"
+status = "pending"
+tests = []
+note = "em and ex (CSS rem, ch) lengths, relative to the element's font size."
+
+[[feature]]
+id = "canvas.units-percent"
+group = "canvas"
+status = "pending"
+tests = []
+note = "% lengths on elements, relative to the viewport width, height or normalised diagonal."
+
+[[feature]]
+id = "canvas.units-viewport"
+group = "canvas"
+status = "pending"
+tests = []
+note = "CSS vw, vh, vmin, vmax lengths."
+
+[[feature]]
+id = "canvas.extreme-size"
+group = "canvas"
+status = "pending"
+tests = []
+note = "Very large or very small canvases (PowerPoint slide size limits 1 in to 56 in)."
+
+[[feature]]
+id = "canvas.outside-content"
+group = "canvas"
+status = "pending"
+tests = []
+note = "Content partly or wholly outside the viewBox (the root viewport clips it)."
+
+[[feature]]
+id = "canvas.css-background"
+group = "canvas"
+status = "pending"
+tests = []
+note = "CSS background / background-color on the root svg element (browsers paint it behind the drawing)."
+
+# ======== shapes: 基本形状 ========
+
+[[feature]]
+id = "shapes.rect"
+group = "shapes"
+status = "supported"
+tests = [
+  "tests/features/test_shapes.py::test_rect_is_a_preset_rect_with_the_svg_frame",
+  "tests/features/test_shapes.py::test_rect_offset_and_extent_are_exact_emu",
+  "tests/features/test_shapes.py::test_rect_without_x_and_y_starts_at_the_origin",
+  "tests/features/test_shapes.py::test_rect_lengths_in_absolute_units",
+  "tests/features/test_shapes.py::test_rect_percentages_refer_to_the_viewport",
+  "tests/features/test_shapes.py::test_rect_number_spellings",
+  "tests/features/test_shapes_css.py::test_em_follows_the_font_size",
+  "tests/features/test_geometry_contexts.py::test_em_under_a_scaled_group",
+]
+note = "rect x, y, width, height. A rect is prst=rect with off/ext = x,y,w,h (9525 EMU/px), no rot/flip; defaults x=y=0; px/pt/mm/cm/in and % of the viewport verified; em/rem follow the element's font-size (inherited, 16 px by default as in a browser; svg2ooxml's fixed 12 px is bypassed by resolving them to px). A rect covering the whole canvas becomes the slide background instead of a shape. Zero, negative or missing sizes: see shapes.degenerate."
+[[feature]]
+id = "shapes.rect-rounded"
+group = "shapes"
+status = "approximate"
+tests = [
+  "tests/features/test_shapes.py::test_equal_corner_radii_are_a_round_rect_preset",
+  "tests/features/test_shapes.py::test_radius_beyond_half_the_side_is_clamped_to_a_pill",
+  "tests/features/test_shapes.py::test_unequal_corner_radii_become_bezier_corners_within_bound",
+  "tests/features/test_shapes.py::test_rounded_rect_edges_start_where_the_corners_end",
+  "tests/features/test_shapes_degenerate.py::test_negative_corner_radius_is_auto",
+  "tests/features/test_shapes_degenerate.py::test_zero_corner_radii_give_a_plain_rect",
+  "tests/features/test_shapes_degenerate.py::test_one_zero_corner_radius_disables_rounding",
+  "tests/features/test_shapes_css.py::test_rounded_corners_in_em_and_percent",
+  "tests/features/test_geometry_contexts.py::test_preparation_cost_does_not_grow_with_rounded_rects_times_elements",
+]
+note = "Equal radii (also rx only or ry only, the other copies it, and clamping on a square) become prst=roundRect with adj = r/min(w,h)*100000 (exact). Unequal radii (also after clamping to w/2, h/2) become a custGeom of 4 lines + 4 cubic Béziers on the same frame; sampled outline stays within 0.02 px of the true rounded rectangle (Bézier quarter-ellipse error ~3e-4 of the radius). A zero radius (rx=10 ry=0, or an invalid one such as the attribute word auto, which Chromium reads as 0) gives square corners; a negative radius is auto; em/rem and % radii are resolved to px (rx % of the viewport width, ry % of its height). Under a non-uniform scale the corners become ellipse arcs: see transform.scale."
+[[feature]]
+id = "shapes.circle"
+group = "shapes"
+status = "supported"
+tests = [
+  "tests/features/test_shapes.py::test_circle_is_a_preset_ellipse_on_its_bounding_box",
+  "tests/features/test_shapes.py::test_circle_without_centre_is_centred_on_the_origin",
+  "tests/features/test_shapes.py::test_circle_lengths_in_absolute_units",
+  "tests/features/test_shapes.py::test_circle_centre_percentages_refer_to_the_viewport",
+  "tests/features/test_shapes_css.py::test_circle_radius_percentage_uses_the_normalised_diagonal",
+  "tests/features/test_shapes_css.py::test_circle_radius_in_em_and_centre_in_em",
+]
+note = "circle cx, cy, r. prst=ellipse on the frame (cx-r, cy-r, 2r, 2r), no rot/flip; defaults cx=cy=0; absolute units and % centre verified; r in em follows the font size and a % radius is a share of the viewport's normalised diagonal sqrt((w^2+h^2)/2), as in a browser. Zero/negative/missing r is not rendered: see shapes.degenerate."
+[[feature]]
+id = "shapes.ellipse"
+group = "shapes"
+status = "supported"
+tests = [
+  "tests/features/test_shapes_degenerate.py::test_ellipse_is_a_preset_ellipse_on_its_bounding_box",
+  "tests/features/test_shapes_degenerate.py::test_ellipse_with_one_usable_radius_is_a_circle",
+  "tests/features/test_shapes_degenerate.py::test_ellipse_without_two_positive_radii_draws_nothing",
+  "tests/features/test_shapes_degenerate.py::test_ellipse_radii_in_em_and_percent_use_font_and_viewport",
+]
+note = "ellipse cx, cy, rx, ry: prst=ellipse on the bounding box. SVG 2 auto radius: a missing or negative radius takes the other one (rx=40 alone is a circle r=40, rx=-3 ry=10 is r=10); both missing, a zero radius, or an invalid value draws nothing. Chromium differs from SVG 2 for the word auto written as an ATTRIBUTE (rx=\"40\" ry=\"auto\"): it is invalid and the ellipse is not drawn, which we follow; style=\"ry:auto\" is auto (see shapes.geometry-properties). rx % of the viewport width, ry % of its height, em of the font size."
+[[feature]]
+id = "shapes.line"
+group = "shapes"
+status = "supported"
+tests = [
+  "tests/features/test_shapes.py::test_line_is_a_custom_path_from_the_first_to_the_second_point",
+  "tests/features/test_shapes.py::test_line_defaults_start_at_the_origin",
+  "tests/features/test_shapes.py::test_line_lengths_in_units",
+  "tests/features/test_shapes.py::test_line_without_a_stroke_draws_nothing_visible",
+  "tests/features/test_shapes_css.py::test_line_ends_in_em",
+]
+note = "line x1,y1,x2,y2. A custGeom path moveTo(x1,y1) lnTo(x2,y2) in the bounding-box frame (a flat line has a 1 EMU extent), every direction; stroke width/colour carried to a:ln; no stroke gives a:ln noFill; defaults 0; mm/pt/% verified."
+[[feature]]
+id = "shapes.polyline"
+group = "shapes"
+status = "supported"
+tests = [
+  "tests/features/test_shapes.py::test_polyline_is_an_open_path_through_its_points",
+  "tests/features/test_shapes.py::test_polyline_with_a_fill_stays_open",
+  "tests/features/test_shapes.py::test_polyline_of_two_points_is_a_line",
+  "tests/features/test_shapes.py::test_point_lists_use_the_compact_number_syntax",
+  "tests/features/test_shapes_degenerate.py::test_trailing_odd_coordinate_is_dropped",
+  "tests/features/test_shapes_degenerate.py::test_a_bad_token_in_points_draws_nothing",
+  "tests/features/test_shapes_degenerate.py::test_points_with_a_trailing_comma_are_fine",
+]
+note = "polyline points (open). custGeom moveTo + lnTo per point, no close even with a fill; comma/space/newline separators and compact numbers (10-20 60.5.5 1e1,30); two points give one segment; an odd trailing coordinate is ignored. Any bad token (a word, a unit, a doubled or leading comma, a bare e) makes Chromium draw nothing, which we follow (SVG 2 would draw up to the error)."
+[[feature]]
+id = "shapes.polygon"
+group = "shapes"
+status = "supported"
+tests = [
+  "tests/features/test_shapes.py::test_polygon_is_a_closed_path_through_its_points",
+  "tests/features/test_shapes.py::test_point_lists_use_the_compact_number_syntax",
+  "tests/features/test_shapes.py::test_polygon_of_two_points_is_a_closed_line",
+  "tests/features/test_shapes.py::test_polygon_with_many_points_keeps_every_vertex",
+  "tests/features/test_shapes_degenerate.py::test_trailing_odd_coordinate_is_dropped",
+  "tests/features/test_shapes_degenerate.py::test_a_bad_token_in_points_draws_nothing",
+]
+note = "polygon points (closed). custGeom moveTo + lnTo per point then a:close (an extra lnTo back to the start point may precede it, same outline); separators, compact numbers, two points and a 12-gon verified; a bad token in the list draws nothing (as Chromium)."
+[[feature]]
+id = "shapes.degenerate"
+group = "shapes"
+status = "supported"
+tests = [
+  "tests/features/test_shapes_degenerate.py::test_zero_sized_shapes_without_a_stroke_cover_no_area",
+  "tests/features/test_shapes_degenerate.py::test_zero_sized_shapes_with_a_stroke_draw_nothing",
+  "tests/features/test_shapes_degenerate.py::test_negative_rect_size_draws_nothing",
+  "tests/features/test_shapes_degenerate.py::test_negative_radius_draws_nothing",
+  "tests/features/test_shapes_degenerate.py::test_a_removed_shape_leaves_its_neighbours_and_is_counted",
+  "tests/features/test_shapes_degenerate.py::test_negative_corner_radius_is_auto",
+  "tests/features/test_shapes_degenerate.py::test_zero_corner_radii_give_a_plain_rect",
+  "tests/features/test_shapes_degenerate.py::test_one_zero_corner_radius_disables_rounding",
+  "tests/features/test_shapes_degenerate.py::test_trailing_odd_coordinate_is_dropped",
+  "tests/features/test_shapes_degenerate.py::test_a_bad_token_in_points_draws_nothing",
+  "tests/features/test_geometry_contexts.py::test_a_definition_that_is_not_rendered_is_not_rendered_through_use",
+  "tests/features/test_geometry_contexts.py::test_a_clip_path_left_without_geometry_clips_everything",
+  "tests/features/test_geometry_contexts.py::test_a_clip_path_keeps_working_when_only_one_child_is_removed",
+  "tests/features/test_geometry_contexts.py::test_a_removed_shape_inside_a_transformed_group_leaves_the_group_intact",
+  "tests/features/test_geometry_robust.py::test_a_degenerate_arc_in_a_path_with_a_fill_box_does_not_fail_the_conversion",
+  "tests/features/test_geometry_robust.py::test_a_detector_that_raises_is_logged_counted_and_does_not_fail_the_conversion",
+  "tests/features/test_geometry_robust.py::test_no_detector_error_is_reported_for_ordinary_documents",
+  "tests/features/test_geometry_robust.py::test_invalid_values_raise_the_warning_and_their_own_stat",
+  "tests/features/test_geometry_robust.py::test_valid_input_and_disabled_rendering_do_not_raise_the_warning",
+  "tests/features/test_geometry_robust.py::test_a_shape_removed_only_because_its_clip_path_is_empty_is_not_counted_as_invalid",
+  "tests/features/test_geometry_robust.py::test_removed_transform_attributes_are_counted_apart_from_rewrites",
+]
+note = "Shapes a browser does not draw are removed from the SVG before conversion (SVG 1.1 section 9.2: a negative width/height/r is an error, a zero one disables rendering; a missing or invalid width/height/r counts as zero; stroke included). Verified in Chromium and for definitions reached through use, clip paths (a clip path left without geometry hides the element it clips, which svg2ooxml would otherwise ignore) and group transforms. A removed shape is counted in stats shapes_removed. Zero-size fill-only shapes, odd trailing coordinates and negative rx work; rx>0 with ry=0 gives square corners; a bad token in points draws nothing."
+[[feature]]
+id = "shapes.geometry-properties"
+group = "shapes"
+status = "supported"
+tests = [
+  "tests/features/test_shapes_css.py::test_rect_geometry_from_the_style_attribute",
+  "tests/features/test_shapes_css.py::test_circle_geometry_from_a_style_sheet",
+  "tests/features/test_shapes_css.py::test_ellipse_geometry_from_the_style_attribute",
+  "tests/features/test_shapes_css.py::test_rounded_corners_from_a_style_sheet",
+  "tests/features/test_shapes_css.py::test_style_width_overrides_the_attribute",
+  "tests/features/test_shapes_css.py::test_the_style_attribute_outranks_a_style_sheet",
+  "tests/features/test_shapes_css.py::test_a_bare_number_is_a_length_in_px",
+  "tests/features/test_shapes_css.py::test_the_path_data_property",
+  "tests/features/test_shapes_css.py::test_the_path_data_property_outranks_the_attribute",
+  "tests/features/test_shapes_css.py::test_path_data_none_draws_nothing",
+  "tests/features/test_shapes_css.py::test_an_invalid_path_data_declaration_is_dropped",
+  "tests/features/test_shapes_css.py::test_an_invalid_declaration_is_dropped",
+  "tests/features/test_shapes_css.py::test_a_negative_radius_in_css_is_dropped",
+  "tests/features/test_shapes_css.py::test_a_property_the_element_does_not_have_is_ignored",
+  "tests/features/test_shapes_css.py::test_css_auto_width_is_a_zero_size_and_css_auto_radius_follows_the_other",
+  "tests/features/test_shapes_css.py::test_css_geometry_in_a_group_with_a_transform",
+  "tests/features/test_shapes_css.py::test_css_geometry_inside_defs_and_use",
+  "tests/features/test_shapes_css.py::test_image_geometry_from_the_style_attribute",
+  "tests/features/test_shapes_css.py::test_image_geometry_from_a_style_sheet_in_em",
+  "tests/features/test_shapes_css.py::test_css_auto_on_an_image_is_reported_and_the_image_keeps_its_attributes",
+  "tests/features/test_shapes_css.py::test_use_position_from_css_and_em",
+  "tests/features/test_geometry_contexts.py::test_css_geometry_and_em_in_a_used_definition",
+  "tests/features/test_geometry_contexts.py::test_geometry_rules_apply_inside_a_clip_path",
+]
+note = "x, y, width, height, cx, cy, r, rx, ry and d given through the style attribute or a style sheet outrank the attribute of the same name and are written back as attributes (the properties each element has: rect x/y/width/height/rx/ry, circle cx/cy/r, ellipse cx/cy/rx/ry, path d, image x/y/width/height, use x/y). As in Chromium: invalid declarations (negative width/r/rx/ry, garbage, a path() whose data has an error, the evenodd form) are dropped and the attribute stays; a bare number is px; auto for rx/ry is the other radius, for width/height zero (nothing drawn); d:none draws nothing. Values svg2ooxml cannot be given (calc(), var(), ex, viewport units, CSS-wide keywords) are reported: row shapes.geometry-expression."
+
+[[feature]]
+id = "shapes.geometry-expression"
+group = "shapes"
+status = "unsupported"
+tests = [
+  "tests/features/test_unresolved_css.py::test_geometry_expressions_are_reported",
+  "tests/features/test_unresolved_css.py::test_resolvable_properties_are_not_reported",
+  "tests/features/test_unresolved_css.py::test_calc_and_var_in_geometry_attributes_are_reported",
+]
+note = "A geometry property in CSS whose value needs the browser to compute it (calc(), var(), min()/max()/clamp(), ex/ch/vw/vh units, inherit/initial/unset) cannot be written as an attribute: the document is reported with UNSUPPORTED_FEATURE and the property is left unapplied, the rest is converted."
+# ======== path: 路径命令 ========
+
+[[feature]]
+id = "path.moveto"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path.py::test_moveto_then_pairs_are_implicit_absolute_linetos",
+  "tests/features/test_path.py::test_relative_moveto_pairs_are_implicit_relative_linetos",
+  "tests/features/test_path.py::test_relative_moveto_between_subpaths_is_relative_to_the_current_point",
+  "tests/features/test_path.py::test_every_moveto_starts_a_new_subpath",
+]
+note = "M/m: moveTo at the absolute point (first m is absolute); further pairs are implicit linetos (relative after m); each later M/m starts a new subpath, m relative to the current point. Checked in slide px to 0.01."
+
+[[feature]]
+id = "path.lineto"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path.py::test_lineto_absolute_relative_and_repeated",
+  "tests/features/test_path.py::test_lineto_with_many_segments_keeps_every_vertex_and_never_becomes_a_curve",
+]
+note = "L/l: lnTo to the absolute/relative point, implicit repeats, mixed L/l, 40-vertex zigzag keeps every vertex and is never refitted into curves (coordinates checked)."
+
+[[feature]]
+id = "path.horizontal"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path.py::test_horizontal_lineto",
+  "tests/features/test_path.py::test_horizontal_and_vertical_make_a_closed_rectangle",
+]
+note = "H/h: lnTo keeping y of the current point; repeated H replaces x, repeated h accumulates; a rectangle from H/V/h/v closes with the right frame."
+
+[[feature]]
+id = "path.vertical"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path.py::test_vertical_lineto",
+  "tests/features/test_path.py::test_horizontal_and_vertical_make_a_closed_rectangle",
+]
+note = "V/v: lnTo keeping x of the current point; repeated V replaces y, repeated v accumulates."
+
+[[feature]]
+id = "path.cubic"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path.py::test_cubic_keeps_its_control_points",
+  "tests/features/test_path.py::test_cubic_relative_equals_absolute",
+  "tests/features/test_path.py::test_cubic_repeated_implicitly_and_relative_to_the_new_current_point",
+  "tests/features/test_path.py::test_cubic_outline_is_the_true_curve",
+]
+note = "C/c: cubicBezTo with exactly the SVG control points (relative resolved, implicit repeats); the frame is the curve's tight bounding box; sampled outline within 0.001 px of the true curve."
+
+[[feature]]
+id = "path.smooth-cubic"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path.py::test_smooth_cubic_reflects_the_previous_second_control_point",
+  "tests/features/test_path.py::test_smooth_cubic_relative_and_repeated",
+  "tests/features/test_path.py::test_smooth_cubic_without_a_previous_cubic_uses_the_current_point",
+  "tests/features/test_path.py::test_smooth_cubic_outline_is_the_true_curve",
+]
+note = "S/s: first control point is the reflection of the previous cubic's second control point, or the current point after any other command; relative and repeated forms; outline within 0.001 px of the true curves."
+
+[[feature]]
+id = "path.quadratic"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path.py::test_quadratic_becomes_the_exact_cubic",
+  "tests/features/test_path.py::test_quadratic_repeated_implicitly",
+]
+note = "Q/q: written as the exact cubic (controls at 2/3 toward the quadratic control point), so the curve is unchanged; outline within 0.001 px of the true quadratic; relative and implicit repeats."
+
+[[feature]]
+id = "path.smooth-quadratic"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path.py::test_smooth_quadratic_reflects_the_previous_control_point",
+  "tests/features/test_path.py::test_smooth_quadratic_chain_alternates_sides",
+  "tests/features/test_path.py::test_smooth_quadratic_without_a_previous_quadratic_is_a_straight_segment",
+  "tests/features/test_path.py::test_smooth_quadratic_after_a_cubic_does_not_reflect_the_cubic_control",
+]
+note = "T/t: control point reflected from the previous Q/T (current point after any other command, giving a straight segment); chains alternate sides; outline within 0.001 px of the true curves."
+
+[[feature]]
+id = "path.arc"
+group = "path"
+status = "approximate"
+tests = [
+  "tests/features/test_path_arc.py::test_arc_is_within_a_few_hundredths_of_a_pixel_of_the_true_arc",
+  "tests/features/test_path_arc.py::test_relative_arc_equals_absolute_arc",
+  "tests/features/test_path_arc.py::test_arc_ends_exactly_at_its_end_point",
+  "tests/features/test_path_arc.py::test_radii_too_small_are_scaled_up_until_the_arc_just_fits",
+  "tests/features/test_path_arc.py::test_rotated_radii_too_small_are_scaled_up",
+  "tests/features/test_path_arc.py::test_negative_radii_are_taken_by_absolute_value",
+  "tests/features/test_path_arc.py::test_zero_radius_draws_a_straight_line_to_the_end_point",
+  "tests/features/test_path_arc.py::test_repeated_arcs_after_one_command_letter",
+  "tests/features/test_path_arc.py::test_arc_between_lines_keeps_the_line_vertices",
+  "tests/features/test_path_arc.py::test_large_arc_error_stays_relative_to_the_radius",
+  "tests/features/test_path_errors.py::test_arc_with_equal_end_points_alone_draws_nothing",
+  "tests/features/test_path_errors.py::test_zero_length_arc_in_a_second_subpath_leaves_the_first_alone",
+  "tests/features/test_path_errors.py::test_zero_length_arc_between_lines_is_left_out",
+  "tests/features/test_path_errors.py::test_zero_length_arc_after_closepath_compares_with_the_subpath_start",
+  "tests/features/test_path_errors.py::test_arc_ending_elsewhere_is_kept",
+  "tests/features/test_path_errors.py::test_full_circle_as_one_arc_with_a_tiny_offset_end_point",
+  "tests/features/test_path_errors.py::test_only_float32_equal_end_points_are_dropped_in_a_relative_arc",
+]
+note = "A/a drawn as 1-3 cubic Béziers (quarter-ellipse segments): sampled outline within 0.03 px of the exact SVG 1.1 F.6 arc for r<=60 (about 3e-4 of the radius); all four flag combinations, x-axis rotation, relative and repeated arcs, radii too small scaled up, negative radii by absolute value, zero radius is a straight line. A zero-length arc (end point equal to the start point after both are rounded to single precision, as Chromium compares them; an end point 0.001 away at x=10 to 15000 is a real arc, so the one-arc full-circle idiom draws; Chromium's exact edge is slightly wider than float32 rounding predicts, e.g. 1e-6 at x=10 and 1e-4 at x=15000 are dropped, which is not reproduced) is omitted (SVG 1.1 F.6.2; Chromium also omits it), also relative, after Z and between lines. Difference: with a round or square cap Chromium paints a dot for a path that is nothing but a zero-length arc; we draw nothing. Arc flags without separators: see path.number-syntax."
+[[feature]]
+id = "path.closepath"
+group = "path"
+status = "approximate"
+tests = [
+  "tests/features/test_path_closed.py::test_closepath_closes_the_subpath_at_its_start",
+  "tests/features/test_path_closed.py::test_without_closepath_the_subpath_stays_open",
+  "tests/features/test_path_closed.py::test_relative_lineto_after_closepath_starts_from_the_subpath_start",
+  "tests/features/test_path_closed.py::test_absolute_lineto_after_closepath_continues_from_the_start",
+  "tests/features/test_path_closed.py::test_relative_moveto_after_closepath_is_relative_to_the_start_point",
+  "tests/features/test_path_closed.py::test_closepath_followed_by_moveto_keeps_a_close_for_the_first_subpath",
+  "tests/features/test_path_closed.py::test_closepath_drawing_continuation_loses_the_close_in_drawingml",
+]
+note = "Z/z gives a:close after returning to the subpath start; the current point afterwards is the start (relative l, m resolve from it, M starts a separate subpath) and the outline is exact. Difference: a drawing command after Z without a new M is appended to the same DrawingML subpath and the first subpath loses its a:close (same polyline, but a stroke gets caps instead of a join at the start point)."
+
+[[feature]]
+id = "path.subpaths"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path_closed.py::test_a_hole_stays_in_the_same_drawingml_path",
+  "tests/features/test_path_closed.py::test_disjoint_parts_share_one_frame_that_is_their_union",
+  "tests/features/test_path_closed.py::test_three_subpaths_in_order",
+]
+note = "Several subpaths stay in ONE a:path (hole and disjoint cases), in order, with absolute positions; the frame is the union of the parts."
+
+[[feature]]
+id = "path.number-syntax"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path_errors.py::test_compact_numbers_and_separators",
+  "tests/features/test_path_errors.py::test_repeated_implicit_commands_of_every_kind",
+  "tests/features/test_path_errors.py::test_arc_flags_without_separators",
+  "tests/features/test_path_errors.py::test_arc_with_separated_flags_and_a_compact_end_point",
+  "tests/features/test_path_errors.py::test_grammar_edges_follow_the_browser",
+]
+note = "Path-data numbers and separators as Chromium reads them: compact numbers (M0-1.5.5.5), exponents, signs, comma and any white space, repeated implicit commands (M then lineto, L, H, V, C, Q) and arc flags written without separators (a40 40 0 01 80 0 is flags 0 and 1, then 80 0; svg2ooxml drops the whole path for it, the data is rewritten with separated flags). Chromium differs from the SVG 1.1 grammar in that 10. is not a number (a digit must follow the dot), which is followed."
+[[feature]]
+id = "path.error-recovery"
+group = "path"
+status = "supported"
+tests = [
+  "tests/features/test_path_errors.py::test_data_up_to_an_incomplete_argument_list_is_drawn",
+  "tests/features/test_path_errors.py::test_data_up_to_a_bad_token_is_drawn",
+  "tests/features/test_path_errors.py::test_path_not_starting_with_moveto_draws_nothing",
+  "tests/features/test_path_errors.py::test_invalid_arc_flag_ends_the_data",
+  "tests/features/test_path_errors.py::test_empty_or_missing_data_draws_nothing",
+  "tests/features/test_path_errors.py::test_data_without_a_drawable_segment_draws_nothing",
+  "tests/features/test_path_errors.py::test_a_filled_path_with_an_error_is_filled_up_to_it",
+  "tests/features/test_path_errors.py::test_a_truncated_path_is_counted_and_a_good_one_is_not",
+  "tests/features/test_path_errors.py::test_path_data_written_the_ordinary_way_reaches_svg2ooxml_unchanged",
+  "tests/features/test_geometry_contexts.py::test_a_truncated_path_is_drawn_up_to_the_error_through_use",
+  "tests/features/test_geometry_contexts.py::test_geometry_rules_apply_to_a_marker_path",
+  "tests/features/test_geometry_contexts.py::test_a_truncated_path_under_a_group_transform_is_placed_by_the_transform",
+]
+note = "SVG 1.1 F.2 as Chromium applies it: path data is drawn up to the last complete segment before an error (bad number, unknown letter, bad or missing arc flag, number after Z, doubled comma, comma after a command letter); data that does not start with a moveto draws nothing; an incomplete argument list ends the data; empty, missing, lone-M and lone-Z data draw nothing. The data is cut in the preparation step (svg2ooxml drops the whole path on one bad token) and the cut is counted in stats paths_truncated; also verified for paths reached through use, markers and under group transforms."
+# ======== transform: 变换 ========
+
+[[feature]]
+id = "transform.translate"
+group = "transform"
+status = "supported"
+tests = [
+  "tests/features/test_transform.py::test_translate_moves_a_rect_and_keeps_it_a_preset_rect",
+  "tests/features/test_transform.py::test_translate_keeps_a_circle_a_preset_ellipse",
+  "tests/features/test_transform.py::test_translate_moves_every_vertex_of_a_polygon_and_a_line",
+]
+note = "translate(tx [ty]) (ty defaults to 0, comma/space/padded forms, exponents): the frame moves by exactly (tx, ty) and a rect stays prst=rect, a circle prst=ellipse; polygon vertices and line ends move by (tx, ty)."
+
+[[feature]]
+id = "transform.scale"
+group = "transform"
+status = "approximate"
+tests = [
+  "tests/features/test_transform.py::test_positive_scale_of_a_rect_scales_position_and_size_about_the_origin",
+  "tests/features/test_transform.py::test_negative_scale_mirrors_the_outline",
+  "tests/features/test_transform.py::test_scale_multiplies_the_stroke_width",
+  "tests/features/test_transform.py::test_non_uniform_scale_stroke_is_one_averaged_width",
+  "tests/features/test_transform.py::test_scale_of_a_circle_keeps_a_preset_ellipse_when_uniform",
+  "tests/features/test_transform.py::test_non_uniform_scale_of_a_circle_is_a_bezier_ellipse_within_bound",
+  "tests/features/test_transform.py::test_uniform_scale_of_a_rounded_rect_stays_a_round_rect",
+  "tests/features/test_transform_css.py::test_non_uniform_scale_of_a_rounded_rect_makes_elliptical_corners",
+  "tests/features/test_transform_css.py::test_elliptical_corners_follow_the_scale",
+  "tests/features/test_transform_css.py::test_uniform_scale_keeps_the_preset_and_a_rotation_keeps_circular_corners",
+  "tests/features/test_geometry_contexts.py::test_a_rounded_rect_in_defs_used_under_a_non_uniform_scale_gets_elliptical_corners",
+  "tests/features/test_geometry_contexts.py::test_a_rounded_rect_in_defs_used_with_a_plain_translation_stays_a_preset",
+  "tests/features/test_geometry_contexts.py::test_a_rounded_rect_in_a_non_uniformly_scaled_group_gets_elliptical_corners",
+]
+note = "scale(s)/scale(sx sy), also negative: a positive scale of a rect is a prst=rect on the scaled frame, mirroring is baked into the vertices (no flipH/flipV). Differences: a non-uniform scale of a circle or an ellipse becomes four cubic Béziers (outline within 0.02 px); the stroke width scales by s, but under a non-uniform scale it becomes the geometric mean sqrt(sx*sy) of the two widths. Known defect outside the note: a rounded rect under non-uniform scale keeps circular corners (tests/defects/test_transform_pending.py)."
+[[feature]]
+id = "transform.rotate"
+group = "transform"
+status = "approximate"
+tests = [
+  "tests/features/test_transform.py::test_rotate_of_a_rect_puts_every_corner_where_the_rotation_does",
+  "tests/features/test_transform.py::test_rotate_of_a_rect_is_baked_into_a_custom_path_without_rot",
+  "tests/features/test_transform.py::test_rotate_about_a_point_keeps_that_point_fixed",
+  "tests/features/test_transform.py::test_rotate_of_a_circle_stays_a_preset_ellipse",
+  "tests/features/test_transform.py::test_rotate_of_an_ellipse_is_a_bezier_ellipse_within_bound",
+  "tests/features/test_transform.py::test_rotate_of_a_rounded_rect_keeps_its_corners_within_bound",
+  "tests/features/test_transform.py::test_rotate_of_a_line_and_a_polygon",
+  "tests/features/test_transform.py::test_rotate_keeps_the_stroke_width",
+  "tests/features/test_transform_css.py::test_the_transform_attribute_rejects_css_units_and_the_element_is_drawn_untransformed",
+]
+note = "rotate(a) and rotate(a cx cy) on shapes and groups: a rotated rect/polygon/line is baked into a custom path whose vertices equal the rotation of the SVG vertices (0.01 px); no a:xfrm rot is written. A rotated circle stays prst=ellipse; a rotated ellipse or rounded rect becomes Béziers within 0.02-0.03 px. Stroke width kept."
+[[feature]]
+id = "transform.skewX"
+group = "transform"
+status = "approximate"
+tests = [
+  "tests/features/test_transform.py::test_skew_x_shifts_x_by_y_times_tan_of_the_angle",
+  "tests/features/test_transform.py::test_skewed_ellipse_is_a_bezier_ellipse_within_bound",
+  "tests/features/test_transform.py::test_skew_of_a_triangle_is_exact_not_refitted",
+  "tests/features/test_transform_css.py::test_skewed_rounded_rect_follows_the_shear",
+  "tests/features/test_transform_css.py::test_the_transform_attribute_rejects_css_units_and_the_element_is_drawn_untransformed",
+]
+note = "skewX(a): x' = x + y*tan(a) baked into a custom path (exact vertices to 0.01 px for rects and polygons, straight edges kept; no skew attribute exists in DrawingML); an ellipse becomes four Béziers within 0.02 px."
+[[feature]]
+id = "transform.skewY"
+group = "transform"
+status = "approximate"
+tests = [
+  "tests/features/test_transform.py::test_skew_y_shifts_y_by_x_times_tan_of_the_angle",
+  "tests/features/test_transform.py::test_skewed_ellipse_is_a_bezier_ellipse_within_bound",
+  "tests/features/test_transform.py::test_skew_of_a_triangle_is_exact_not_refitted",
+]
+note = "skewY(a): y' = y + x*tan(a) baked into a custom path (exact vertices to 0.01 px for rects and polygons); an ellipse becomes four Béziers within 0.02 px."
+
+[[feature]]
+id = "transform.matrix"
+group = "transform"
+status = "approximate"
+tests = [
+  "tests/features/test_transform_compose.py::test_matrix_maps_every_corner_of_a_rect_and_a_triangle",
+  "tests/features/test_transform_compose.py::test_matrix_separators",
+  "tests/features/test_transform_compose.py::test_matrix_translation_and_scale_keep_the_preset_rect",
+  "tests/features/test_transform_compose.py::test_matrix_of_an_ellipse_is_a_bezier_ellipse_within_bound",
+  "tests/features/test_transform_compose.py::test_singular_matrix_collapses_the_shape_to_no_area",
+]
+note = "matrix(a b c d e f), all separators: every vertex of a rect and a triangle lands at the matrix image (0.01 px); a matrix with only scale and translation keeps a prst=rect, anything else is baked into a custom path; an ellipse becomes Béziers within 0.02 px; a singular matrix collapses to a zero-area (1 EMU) shape."
+
+[[feature]]
+id = "transform.list"
+group = "transform"
+status = "supported"
+tests = [
+  "tests/features/test_transform_compose.py::test_transform_list_applies_right_to_left",
+  "tests/features/test_transform_compose.py::test_the_order_of_a_list_matters",
+  "tests/features/test_transform_compose.py::test_nested_groups_compose_outer_after_inner",
+  "tests/features/test_transform_compose.py::test_nested_groups_in_the_other_order",
+  "tests/features/test_transform_compose.py::test_deep_nesting_equals_the_product_of_the_matrices",
+  "tests/features/test_transform_compose.py::test_group_and_element_transforms_combine",
+  "tests/features/test_transform_compose.py::test_a_group_transform_reaches_every_child",
+  "tests/features/test_transform_compose.py::test_transform_on_the_root_element_applies_to_the_content",
+  "tests/test_units.py::test_transform_list_applies_right_to_left",
+  "tests/features/test_transform_css.py::test_the_transform_attribute_grammar",
+]
+note = "Transform lists (any separators, 12 compositions incl. rotate/skew/non-uniform scale in both orders), nested groups (up to 3 levels, native group frames resolved) and a transform on the root svg compose right to left; every vertex of a rect and a triangle equals the independent matrix product's image (0.01 px)."
+[[feature]]
+id = "transform.css-transform"
+group = "transform"
+status = "supported"
+tests = [
+  "tests/features/test_transform_css.py::test_css_transform_in_the_style_attribute",
+  "tests/features/test_transform_css.py::test_css_transform_from_a_style_sheet",
+  "tests/features/test_transform_css.py::test_css_transform_on_a_group_and_inside_a_nested_group",
+  "tests/features/test_transform_css.py::test_css_transform_outranks_the_attribute_and_none_cancels_it",
+  "tests/features/test_transform_css.py::test_an_invalid_css_transform_is_dropped_and_the_attribute_stays",
+  "tests/features/test_transform_css.py::test_individual_transform_properties",
+  "tests/features/test_transform_css.py::test_individual_properties_apply_before_the_transform_attribute",
+  "tests/features/test_transform_css.py::test_a_css_transform_is_counted_and_leaves_no_style",
+  "tests/features/test_transform_css.py::test_3d_functions_without_perspective_are_their_2d_projection",
+  "tests/features/test_transform_css.py::test_combined_3d_rotations_match_what_chromium_paints",
+  "tests/features/test_transform_css.py::test_individual_3d_forms",
+  "tests/features/test_transform_css.py::test_the_transform_attribute_rejects_css_units_and_the_element_is_drawn_untransformed",
+  "tests/features/test_transform_css.py::test_the_transform_attribute_grammar",
+]
+note = "The CSS transform property (style attribute or style sheet) and the individual translate/rotate/scale properties are resolved into one matrix(...) attribute: translate/translateX/Y, scale/scaleX/Y, rotate (deg, rad, grad, turn; a bare 0), skew/skewX/skewY, matrix, lists, none, case-insensitive names, em/cm/in/% lengths (% of the viewport, or of the box with transform-box). The property outranks the attribute (none cancels it); an invalid declaration (bare non-zero numbers, commas between functions) is dropped and the attribute stays, as in Chromium. The transform ATTRIBUTE has the SVG 1.1 grammar without units: Chromium ignores a whole attribute containing rotate(30deg), 1rad, 0.25turn, translate(10px) and so on (the element is drawn untransformed; svg2ooxml read the angle as degrees), so such an attribute is removed. 3D functions and perspective are reported: row transform.css-unresolved."
+[[feature]]
+id = "transform.origin"
+group = "transform"
+status = "supported"
+tests = [
+  "tests/features/test_transform_css.py::test_transform_origin_shifts_the_centre_of_a_transform_attribute",
+  "tests/features/test_transform_css.py::test_css_transform_about_an_origin",
+  "tests/features/test_transform_css.py::test_css_origin_outranks_the_attribute_and_a_group_origin_is_not_inherited",
+  "tests/features/test_transform_css.py::test_an_origin_without_a_transform_does_nothing",
+  "tests/features/test_transform_css.py::test_transform_origin_values_in_the_default_box",
+  "tests/features/test_transform_css.py::test_transform_box_of_a_rect",
+  "tests/features/test_transform_css.py::test_stroke_box_includes_half_the_stroke_width",
+  "tests/features/test_transform_css.py::test_view_box_origin_ignores_the_viewbox_offset",
+  "tests/features/test_transform_css.py::test_the_default_origin_of_a_fill_box_is_its_top_left_corner",
+  "tests/features/test_transform_css.py::test_the_default_origin_of_a_stroke_box_is_its_outer_corner",
+  "tests/features/test_transform_css.py::test_percent_translate_refers_to_the_viewbox_size_in_an_offset_viewbox",
+  "tests/features/test_transform_css.py::test_transform_box_of_other_shapes",
+  "tests/features/test_transform_css.py::test_transform_box_percent_translate_refers_to_the_box",
+]
+note = "transform-origin (attribute, bare numbers allowed there, or CSS; CSS wins; not inherited; keywords, %, lengths, em, a third z value ignored) and CSS transform-box (view-box is the default and needs no geometry; fill-box/content-box/padding-box and stroke-box/border-box for rect, circle, ellipse, line, polyline, polygon and path, bbox computed exactly) are folded into the matrix: T(o) M T(-o). Chromium ignores transform-box given as an attribute, so do we. The box of a group, text, image or use is not known: reported by transform.css-unresolved."
+
+[[feature]]
+id = "transform.css-unresolved"
+group = "transform"
+status = "unsupported"
+tests = [
+  "tests/features/test_unresolved_css.py::test_unresolvable_transforms_are_reported",
+  "tests/features/test_unresolved_css.py::test_resolvable_properties_are_not_reported",
+]
+note = "CSS transform values that cannot become a 2D matrix here: 3D functions (rotateX/Y, translate3d, matrix3d, perspective), the three-value translate/scale/rotate forms, calc()/var() and units beyond em/rem/% in transforms or origins, and a fill-box/stroke-box of a group, text, image or use element. The document is reported with UNSUPPORTED_FEATURE; the property is left unapplied, the rest is converted."
+# ======== stroke: 描边 ========
+
+[[feature]]
+id = "stroke.paint"
+group = "stroke"
+status = "pending"
+tests = []
+note = "stroke colour (solid), incl. stroke=none and no stroke. Pending: D-candidates in tests/defects/test_stroke_pending.py: currentColor with stroke-width drops the stroke; rgba()/hsla() alpha lost; transparent is black without a width; fallback colour ignored."
+
+[[feature]]
+id = "stroke.width"
+group = "stroke"
+status = "pending"
+tests = []
+note = "stroke-width, incl. under scale transforms. Pending: Units, default and scaling are right. D-candidates: width 0 becomes a 1 EMU hairline; percentage read as px; a child stroke-width with the stroke inherited from a group drops the stroke."
+
+[[feature]]
+id = "stroke.opacity"
+group = "stroke"
+status = "supported"
+tests = [
+  "tests/features/test_stroke_line.py::test_stroke_opacity",
+  "tests/features/test_stroke_line.py::test_stroke_opacity_inherited_from_a_group_and_from_a_class",
+  "tests/features/test_stroke_line.py::test_stroke_opacity_leaves_the_fill_opaque",
+]
+note = "stroke-opacity."
+
+[[feature]]
+id = "stroke.dasharray"
+group = "stroke"
+status = "pending"
+tests = []
+note = "stroke-dasharray, incl. an odd number of values (repeated), percentages and zero-length dashes. Pending: Lists, odd counts and units are right. D-candidates: zero entries dropped; negatives accepted; percentages read as px; dashes not scaled by transforms; child dasharray ignored when the stroke is inherited."
+
+[[feature]]
+id = "stroke.dashoffset"
+group = "stroke"
+status = "pending"
+tests = []
+note = "stroke-dashoffset. Pending: Offsets are right when the element has its own stroke. D-candidate D-S1: ignored when the stroke is inherited from a group."
+
+[[feature]]
+id = "stroke.linecap"
+group = "stroke"
+status = "pending"
+tests = []
+note = "stroke-linecap butt, round, square. Pending: Right with its own stroke. D-candidate D-S1: child linecap ignored when the stroke is inherited."
+
+[[feature]]
+id = "stroke.linejoin"
+group = "stroke"
+status = "pending"
+tests = []
+note = "stroke-linejoin miter, round, bevel (SVG 2 miter-clip, arcs). Pending: Right with its own stroke (miter-clip and arcs fall back to miter like Chromium). D-candidate D-S1 as for linecap."
+
+[[feature]]
+id = "stroke.miterlimit"
+group = "stroke"
+status = "pending"
+tests = []
+note = "stroke-miterlimit. Pending: D-candidate: a:miter lim is limit x 1000 where the schema wants limit x 100000 (miterlimit 4 gives 4000 not 400000)."
+
+[[feature]]
+id = "stroke.gradient"
+group = "stroke"
+status = "approximate"
+tests = [
+  "tests/features/test_stroke_line.py::test_a_gradient_stroke_is_a_gradient_fill_of_the_outline",
+  "tests/features/test_stroke_line.py::test_a_gradient_stroke_looks_like_chromiums",
+  "tests/features/test_stroke_line.py::test_stroke_opacity_is_carried_into_every_stop_of_a_gradient_stroke",
+  "tests/features/test_stroke_line.py::test_user_space_gradient_stroke_covering_the_box_keeps_its_direction",
+  "tests/features/test_stroke_line.py::test_a_pattern_stroke_is_a_preset_hatch_and_is_reported",
+]
+note = "Stroke painted with a gradient or a pattern. A gradient stroke becomes a gradient fill of the outline (the line gradient is bound to the shape box). Same limits as fill.linear-gradient for diagonals. Pattern strokes are reported as fill.pattern."
+
+[[feature]]
+id = "stroke.vector-effect"
+group = "stroke"
+status = "supported"
+tests = [
+  "tests/features/test_stroke_line.py::test_non_scaling_stroke_keeps_the_width_in_page_pixels",
+  "tests/features/test_stroke_line.py::test_non_scaling_stroke_by_attribute_style_and_class_also_keeps_the_dashes",
+  "tests/features/test_stroke_line.py::test_non_scaling_stroke_is_not_inherited_and_none_switches_it_off",
+]
+note = "vector-effect: non-scaling-stroke. Measured: non-scaling-stroke keeps the width in page pixels under uniform, non-uniform, rotated and nested transforms and also the dashes."
+
+[[feature]]
+id = "stroke.path-length"
+group = "stroke"
+status = "pending"
+tests = []
+note = "pathLength (scales dash lengths and offsets). Pending: D-candidate: pathLength ignored; dashes not scaled."
+
+[[feature]]
+id = "stroke.paint-order"
+group = "stroke"
+status = "pending"
+tests = []
+note = "paint-order (SVG 2): stroke below the fill, on shapes and on text. Pending: Set directly on a shape: stroke-only plus fill-only shapes, correct. D-candidate: inherited from a group is ignored. Text halos cannot be expressed: reported as stroke.paint-order (detector). tests/defects/test_stroke_paint_order.py."
+
+# ======== fill: 填充 ========
+
+[[feature]]
+id = "fill.solid"
+group = "fill"
+status = "supported"
+tests = [
+  "tests/features/test_fill_solid.py::test_the_default_fill_is_opaque_black",
+  "tests/features/test_fill_solid.py::test_fill_none_is_no_fill",
+  "tests/features/test_fill_solid.py::test_fill_colours_by_name_hex_rgb_and_hsl",
+  "tests/features/test_fill_solid.py::test_fill_from_the_style_attribute_beats_the_presentation_attribute",
+  "tests/features/test_fill_solid.py::test_fill_cascade",
+  "tests/features/test_fill_solid.py::test_fill_is_inherited_from_a_group_and_overridden_by_the_shape",
+  "tests/features/test_fill_solid.py::test_fill_through_use_and_its_own_fill_on_the_referenced_shape",
+  "tests/features/test_fill_solid.py::test_an_open_path_and_a_polyline_are_filled_black_by_default",
+  "tests/features/test_fill_solid.py::test_an_invalid_fill_is_ignored_like_a_browser_does",
+]
+note = "fill colour, incl. the default black and fill=none."
+
+[[feature]]
+id = "fill.color-syntax"
+group = "fill"
+status = "pending"
+tests = []
+note = "#rgb, #rrggbb, #rgba, #rrggbbaa, rgb(), rgba(), hsl(), hsla(), named colours, transparent, CSS Color 4 functions. Pending: D-candidates in tests/defects/test_fill_pending.py: #rgba/#rrggbbaa/rgba()/hsla() lose alpha; transparent paints black; hwb()/lab()/color() paint black. hsl() and oklch() are right."
+
+[[feature]]
+id = "fill.currentcolor"
+group = "fill"
+status = "pending"
+tests = []
+note = "currentColor resolves to the inherited color property. Pending: Works on the element and by CSS. D-candidate: the keyword is resolved on the group instead of inherited (child colour ignored); see tests/defects/test_fill_pending.py."
+
+[[feature]]
+id = "fill.opacity"
+group = "fill"
+status = "supported"
+tests = [
+  "tests/features/test_fill_solid.py::test_fill_opacity_values",
+  "tests/features/test_fill_solid.py::test_fill_opacity_from_a_class_and_from_a_group",
+  "tests/features/test_fill_solid.py::test_fill_opacity_leaves_the_outline_opaque",
+  "tests/features/test_fill_solid.py::test_fill_opacity_multiplies_with_the_stop_opacity_of_a_gradient",
+]
+note = "fill-opacity."
+
+[[feature]]
+id = "fill.group-opacity"
+group = "fill"
+status = "pending"
+tests = []
+note = "opacity on a shape and on a group (a group's opacity applies to the group composited as a whole). Pending: Flat groups and shapes are right. D-candidate: opacity on a group that contains another group is lost; per-child alpha also differs from group compositing by up to 64/255 in overlaps (characterised)."
+
+[[feature]]
+id = "fill.rule"
+group = "fill"
+status = "pending"
+tests = []
+note = "fill-rule nonzero / evenodd on self-intersecting paths and holes. Pending: evenodd and opposite-winding holes are exact. D-candidate: nonzero with same-direction nested or self-crossing contours is drawn even-odd with no warning."
+
+[[feature]]
+id = "fill.linear-gradient"
+group = "fill"
+status = "approximate"
+tests = [
+  "tests/features/test_fill_gradient.py::test_axis_aligned_vectors_give_the_angle_and_the_end_stops",
+  "tests/features/test_fill_gradient.py::test_the_gradient_looks_like_chromiums_on_a_square_and_on_a_wide_box_when_axis_aligned",
+  "tests/features/test_fill_gradient.py::test_the_stops_keep_their_positions_colours_and_opacities",
+  "tests/features/test_fill_gradient.py::test_gradients_the_way_the_corpus_writes_them",
+  "tests/features/test_fill_gradient.py::test_a_gradient_on_other_shapes_and_given_by_css",
+  "tests/features/test_fill_gradient.py::test_a_gradient_defined_after_its_use_and_inside_a_group_still_applies",
+  "tests/features/test_fill_gradient.py::test_a_single_stop_gradient_paints_that_colour_everywhere",
+  "tests/features/test_fill_gradient.py::test_a_diagonal_gradient_on_a_wide_box_is_approximate",
+]
+note = "linearGradient x1, y1, x2, y2 in objectBoundingBox units with its stops. Existing test_robustness.py::test_linear_gradient_direction asserts the angle only (no stop colours or positions). Axis-aligned vectors are exact against Chromium pixels (<= 6/255). A diagonal vector on a non-square box is approximate (angle with scaled=0): bounded 20..100/255 in the test. Tests also cover stops, stop-opacity, CSS and defs order."
+
+[[feature]]
+id = "fill.gradient-userspace"
+group = "fill"
+status = "pending"
+tests = []
+note = "gradientUnits=userSpaceOnUse on linear and radial gradients. Pending: Vectors that span the box are right. D-candidate: a shorter vector is stretched over the whole shape (pad not honoured)."
+
+[[feature]]
+id = "fill.radial-gradient"
+group = "fill"
+status = "pending"
+tests = []
+note = "radialGradient cx, cy, r, fx, fy (SVG 2 fr). Pending: D-candidate: cx/cy/r are written as an inset rectangle, so off-centre gradients start at the wrong place; r=0 not solid. Unverified in real PowerPoint."
+
+[[feature]]
+id = "fill.gradient-stops"
+group = "fill"
+status = "pending"
+tests = []
+note = "stop offset (clamped, monotonic), stop-color, stop-opacity, incl. from CSS. Pending: Offsets, percentages, clamping and stop-opacity are right. D-candidates: unsorted offsets are sorted not raised; no stops gives a theme colour; stop-color currentColor is black."
+
+[[feature]]
+id = "fill.gradient-spread"
+group = "fill"
+status = "pending"
+tests = []
+note = "spreadMethod pad, reflect, repeat. Pending: D-candidate: reflect/repeat ignored; fine when the vector spans the box."
+
+[[feature]]
+id = "fill.gradient-transform"
+group = "fill"
+status = "pending"
+tests = []
+note = "gradientTransform. Pending: D-candidate: gradientTransform is ignored."
+
+[[feature]]
+id = "fill.gradient-href"
+group = "fill"
+status = "supported"
+tests = [
+  "tests/features/test_fill_gradient.py::test_href_takes_the_stops_and_the_vector_of_the_referenced_gradient",
+  "tests/features/test_fill_gradient.py::test_xlink_href_works_like_href",
+  "tests/features/test_fill_gradient.py::test_own_attributes_beat_the_inherited_ones_but_stops_come_from_the_base",
+  "tests/features/test_fill_gradient.py::test_own_stops_beat_the_inherited_ones",
+  "tests/features/test_fill_gradient.py::test_a_chain_of_two_references_resolves_to_the_last_stops",
+  "tests/features/test_fill_gradient.py::test_a_reference_cycle_does_not_stop_the_conversion",
+]
+note = "A gradient inheriting stops and attributes from another through href."
+
+[[feature]]
+id = "fill.pattern"
+group = "fill"
+status = "unsupported"
+tests = [
+  "tests/features/test_fill_unsupported.py::test_a_pattern_fill_or_stroke_is_reported_and_the_shape_is_still_drawn",
+  "tests/features/test_fill_unsupported.py::test_a_pattern_that_paints_nothing_is_not_reported",
+]
+note = "pattern fill: patternUnits, patternContentUnits, patternTransform, viewBox, nested and inherited patterns. Detected: fill.pattern (also reported for pattern strokes). The converter guesses a preset hatch (vlines become horz, dots all pct10, ...)."
+
+[[feature]]
+id = "fill.paint-fallback"
+group = "fill"
+status = "pending"
+tests = []
+note = "url(#id) with a fallback colour, and a reference to a missing paint server. Pending: D-candidate: url(#missing) #0f0 paints nothing; Chromium paints the fallback."
+
+[[feature]]
+id = "fill.icc-color"
+group = "fill"
+status = "supported"
+tests = [
+  "tests/features/test_fill_solid.py::test_icc_color_declaration_is_ignored_as_chromium_ignores_it",
+]
+note = "icc-color() paint and the color-profile element/property. Chromium also ignores the declaration (checked by pixel)."
+
+[[feature]]
+id = "fill.color-interpolation"
+group = "fill"
+status = "approximate"
+tests = [
+  "tests/features/test_fill_gradient.py::test_linear_rgb_interpolation_is_not_applied_and_the_difference_is_bounded",
+]
+note = "color-interpolation linearRGB on gradients. linearRGB is honoured by Chromium but not by the converter: the middle colour is off by 40..80/255 (asserted)."
+
+[[feature]]
+id = "fill.context-paint"
+group = "fill"
+status = "pending"
+tests = []
+note = "SVG 2 context-fill / context-stroke (markers take the line's paint). Pending: context-fill and context-stroke as fills inside markers work. D-candidates: stroke=context-stroke inside a marker is black; context-fill outside a marker is black."
+
+[[feature]]
+id = "fill.mesh-gradient"
+group = "fill"
+status = "unsupported"
+tests = [
+  "tests/features/test_fill_unsupported.py::test_a_mesh_gradient_is_dropped_with_a_warning",
+  "tests/features/test_fill_unsupported.py::test_documents_without_either_construct_report_nothing",
+]
+note = "meshgradient / meshrow / meshpatch (SVG 2 draft, written by Inkscape). Detected: fill.mesh-gradient. The mesh is dropped (noFill); Chromium paints nothing either."
+
+# ======== markers: 标记 ========
+
+[[feature]]
+id = "markers.marker-end"
+group = "markers"
+status = "approximate"
+tests = [
+  "tests/features/test_markers_native.py::test_marker_end_is_a_native_tail_end_of_the_marker_size_and_colour",
+  "tests/features/test_markers_native.py::test_a_marker_larger_than_the_largest_native_size_is_capped",
+  "tests/features/test_markers_native.py::test_marker_end_tip_is_where_chromium_puts_it_up_to_the_ref_offset",
+  "tests/features/test_markers_native.py::test_marker_end_on_paths_polylines_and_lines",
+  "tests/features/test_markers_native.py::test_marker_reference_spellings",
+  "tests/features/test_markers_native.py::test_a_small_neighbour_of_the_arrow_is_not_mistaken_for_its_outline",
+  "tests/test_arrows.py::test_marker_end_is_a_native_arrow_at_the_end_of_the_line",
+  "tests/test_arrows.py::test_a_small_shape_next_to_an_arrow_is_left_where_it_is",
+  "tests/test_arrows.py::test_no_internal_tag_is_left_in_shape_descriptions",
+]
+note = "marker-end on line, path, polyline: a native tailEnd at the end of the line, of the marker's size and colour. Standard arrowheads become a native tailEnd of sm/med/lg size (error bound asserted); the tip sits on the line end while SVG puts it (tipX - refX) x scale beyond (1.2 px at 2 px width, 2.4 px at 4 px, pixel checked against Chromium)."
+
+[[feature]]
+id = "markers.marker-start"
+group = "markers"
+status = "approximate"
+tests = [
+  "tests/features/test_markers_native.py::test_marker_start_with_auto_start_reverse_is_a_native_head_end",
+  "tests/features/test_markers_native.py::test_start_and_end_markers_on_one_line",
+  "tests/features/test_markers_native.py::test_marker_start_on_a_polyline_is_at_its_first_point",
+  "tests/test_arrows.py::test_marker_start_is_a_native_arrow_at_the_start_of_the_line",
+]
+note = "marker-start: a native headEnd at the start of the line. Native headEnd; checked against Chromium for auto-start-reverse. Plain orient=auto start markers are a defect (see markers.orient)."
+
+[[feature]]
+id = "markers.marker-mid"
+group = "markers"
+status = "pending"
+tests = []
+note = "marker-mid on interior vertices. Pending: Shape placed at each interior vertex. D-candidates: it keeps the line outline; a mid arrow is turned a quarter turn. tests/defects/test_markers_pending.py."
+
+[[feature]]
+id = "markers.shorthand"
+group = "markers"
+status = "pending"
+tests = []
+note = "The marker property sets marker-start, marker-mid and marker-end. Pending: marker as an attribute draws nothing, as Chromium. D-candidate: style='marker:url(#m)' is dropped."
+
+[[feature]]
+id = "markers.arrowhead-shapes"
+group = "markers"
+status = "approximate"
+tests = [
+  "tests/features/test_markers_native.py::test_standard_arrowhead_shapes_become_the_native_type_with_a_bounded_size_error",
+  "tests/features/test_markers_native.py::test_a_marker_in_a_different_viewbox_scale_is_sized_by_that_scale",
+  "tests/test_arrows.py::test_arrowhead_shape_is_recognised",
+]
+note = "Marker drawings recognised as native line ends: triangle, stealth, arrow, oval, diamond. triangle/stealth/arrow/diamond/oval classes with sm/med/lg size; ratio of drawn to native size bounded [0.75, 1.35] at 1, 2 and 4 px."
+
+[[feature]]
+id = "markers.other-shapes"
+group = "markers"
+status = "supported"
+tests = [
+  "tests/features/test_markers_native.py::test_an_arrowhead_of_another_colour_stays_a_shape_exactly_at_the_end_of_the_line",
+  "tests/features/test_markers_native.py::test_the_start_marker_of_another_colour_follows_auto_and_auto_start_reverse",
+  "tests/features/test_markers_native.py::test_both_ends_of_another_colour_are_kept_in_place",
+  "tests/features/test_markers_native.py::test_a_bar_or_another_drawing_keeps_its_own_colour_and_geometry",
+  "tests/features/test_markers_native.py::test_a_circle_marker_is_a_shape_whose_extent_is_the_circle",
+  "tests/features/test_markers_native.py::test_an_arrow_with_a_second_part_keeps_both_parts",
+  "tests/features/test_markers_native.py::test_a_marker_scaled_by_the_stroke_width_follows_a_thicker_line",
+  "tests/features/test_markers_native.py::test_user_space_markers_are_sized_by_the_marker_not_the_line",
+  "tests/test_arrows.py::test_arrowhead_of_another_colour_keeps_its_own_shape_without_the_line_stroke",
+]
+note = "Markers a native line end cannot express (another colour, another drawing) stay as their own shape at the line's end. Outline vertices equal the exact marker transform (0.0 px)."
+
+[[feature]]
+id = "markers.orient"
+group = "markers"
+status = "pending"
+tests = []
+note = "orient auto, auto-start-reverse, fixed angles. Pending: auto and auto-start-reverse for end markers are right. D-candidates: fixed angles ignored; plain auto on marker-start becomes an outward native head."
+
+[[feature]]
+id = "markers.sizing"
+group = "markers"
+status = "pending"
+tests = []
+note = "The marker element: markerUnits, markerWidth/markerHeight, refX/refY, viewBox, preserveAspectRatio. Pending: Default 3x3 clip and preserveAspectRatio=none of other-colour markers right. D-candidates: refX/refY ignored for native ends."
+
+[[feature]]
+id = "markers.on-curves"
+group = "markers"
+status = "pending"
+tests = []
+note = "Markers on curved path ends, polylines and polygons: direction from the end tangent. Pending: Open curves, lines, polylines right. D-candidate: closed paths and polygons get a misplaced marker and a native tail."
+
+[[feature]]
+id = "markers.inherited"
+group = "markers"
+status = "supported"
+tests = [
+  "tests/features/test_markers_native.py::test_a_marker_set_on_a_group_or_through_css_reaches_every_line",
+  "tests/features/test_markers_native.py::test_a_marker_start_set_on_a_group_reaches_the_start_of_every_line",
+  "tests/features/test_markers_native.py::test_a_child_can_switch_an_inherited_marker_off_or_replace_it",
+  "tests/features/test_markers_native.py::test_a_group_transform_scales_the_marker_with_the_line",
+  "tests/test_arrows.py::test_marker_set_on_a_group_reaches_its_lines",
+]
+note = "marker-* set on a group or through CSS reaches the lines."
+
+[[feature]]
+id = "markers.overflow"
+group = "markers"
+status = "pending"
+tests = []
+note = "overflow on a marker (clipping to the marker viewport). Pending: Default clipping exact; overflow=visible right for other-colour markers. D-candidate: ignored for markers in the line colour (replaced by a standard native end)."
+
+# ======== text: 文字 ========
+
+[[feature]]
+id = "text.position"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_units.py::test_positions_with_units_as_chromium_resolves_them",
+  "tests/features/test_text_units.py::test_a_percentage_is_a_share_of_the_view_box",
+  "tests/features/test_text_units.py::test_the_ex_unit_is_half_an_em",
+  "tests/features/test_text_units.py::test_an_anchored_text_at_a_percentage",
+  "tests/features/test_text_units.py::test_units_from_a_style_sheet_class_in_a_group_and_under_a_transform",
+  "tests/features/test_text_units.py::test_stacked_lines_with_units",
+  "tests/features/test_text_units.py::test_a_text_drawn_through_use_is_moved_by_the_use",
+  "tests/features/test_text_units.py::test_every_use_draws_its_own_copy_and_inherits_from_the_use",
+  "tests/features/test_text_units.py::test_uses_of_groups_that_use_texts_and_of_symbols",
+  "tests/features/test_text_units.py::test_a_use_that_refers_to_itself_or_to_nothing_is_harmless",
+  "tests/features/test_text_units.py::test_position_in_user_units",
+  "tests/features/test_text_units.py::test_position_with_px_and_exponent_syntax",
+  "tests/features/test_text_units.py::test_missing_x_and_y_default_to_zero",
+  "tests/features/test_text_units.py::test_dx_and_dy_on_the_text_shift_the_anchor",
+  "tests/features/test_text_units.py::test_text_through_a_use_with_a_transform_is_translated",
+  "tests/features/test_text_units.py::test_text_in_a_link_in_a_switch_and_in_a_nested_svg_is_drawn_once",
+  "tests/features/test_text_symbol.py::test_a_text_in_a_symbol_is_placed_by_the_symbols_viewport",
+  "tests/features/test_text_symbol.py::test_the_text_keeps_its_anchor_and_styling_inside_a_symbol",
+  "tests/features/test_text_symbol.py::test_nested_symbols_two_uses_and_the_shapes_beside_the_text",
+  "tests/features/test_text_symbol.py::test_a_symbol_clips_what_starts_outside_its_viewport_and_draws_nothing_by_itself",
+  "tests/features/test_text_run_fixes.py::test_the_frame_is_an_estimate_of_six_tenths_of_an_em_per_character",
+  "tests/features/test_text_run_fixes.py::test_preserved_spaces_are_counted_like_any_character",
+]
+note = "x and y (and dx / dy) of a text or tspan in any unit land where Chromium puts the first character (chromium_text_probes.POSITIONS, 17 forms): plain numbers and px, pt, pc, in, cm, mm, percentages of the viewport (x=\"50%\" of a 400 px canvas = 200; of the viewBox when there is one), em of the element's own font size (a tspan's 2em at its own 30 px = 60; a stacked line's dy=\"1.2em\" likewise), negative and fractional values, missing = 0; one dx / dy on the text is added to x / y. The result is one wrap=\"none\" frame with zero insets, anchor=\"t\", left edge (or centre / right edge with text-anchor) = x, top = y - 0.8 em, height 1.5 em, asserted to 0.06 px, also from a style-sheet font size, inside groups and under translate / scale. ex is taken as 0.5 em (Arial 0.53 em: 2ex of 20 px is 1.1 px off). A text drawn through <use> (directly, in a group, in a group that uses it, in a symbol without viewBox) is moved by the use's x / y and transform and inherits from the use; svg2ooxml dropped the offset and lost texts inside used groups, so such uses are written out as groups before conversion (svgpptx.text_uses). Chromium's own Arial box starts 0.9 em above the baseline, the frame 0.8 em: the convention of the converter, the baseline itself is where the SVG puts it in LibreOffice (checked by eye; PowerPoint not verified). Text inside a <symbol> drawn through <use> (review T1): the symbol is a viewport - the use's width / height (else the symbol's, else 100 %), the symbol's x / y, its viewBox and preserveAspectRatio (none, every alignment, meet / slice) - and the text is placed, scaled and anchored through that mapping exactly where Chromium paints it (12 forms plus nesting, each rendered in Chromium beside the equivalent transform: identical ink boxes). It used to be lost without a warning when the symbol had a viewBox. A text that starts outside the symbol's viewport is clipped away by a browser and is removed (kept with overflow=\"visible\"); a text that crosses the viewport's edge is drawn whole (DrawingML cannot clip part of a text frame). The text of a symbol nobody uses is not drawn (svg2ooxml drew it in place). Frame width (corrected in review round 1): the width is svg2ooxml's estimate, 0.6 em for every stored character, spaces (preserved or not) included, and for every run boundary; it is not the ink width. Measured at 20 px Arial: \"a b c d\" has an 84 px frame and a 60.05 px advance in Chromium (a space is 5.56 px, the estimate 12 px: +6.4 px per space), \"abcdefg\" 84 px against 71.17 px, the same text in three runs 108 px. The frame is wrap=\"none\", so nothing is laid out by that width; what is exact is the anchored edge (left / centre / right on x within 0.06 px). Marks and bidi formatting characters do not widen the frame."
+
+[[feature]]
+id = "text.anchor"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_position.py::test_text_anchor_attribute",
+  "tests/features/test_text_position.py::test_default_anchor_is_start",
+  "tests/features/test_text_position.py::test_text_anchor_in_the_style_attribute",
+  "tests/features/test_text_position.py::test_text_anchor_from_a_style_sheet_class",
+  "tests/features/test_text_position.py::test_text_anchor_inherited_from_a_group",
+  "tests/features/test_text_position.py::test_text_anchor_inherited_through_nested_groups_and_a_nested_svg",
+  "tests/features/test_text_position.py::test_text_anchor_inherited_from_a_group_style_property",
+  "tests/features/test_text_position.py::test_the_texts_own_anchor_beats_the_groups",
+  "tests/features/test_text_position.py::test_precedence_id_over_class_over_attribute",
+  "tests/features/test_text_position.py::test_a_style_rule_on_the_text_beats_the_anchor_inherited_from_a_group",
+  "tests/features/test_text_position.py::test_anchor_keywords_are_case_insensitive_and_invalid_ones_fall_back_to_start",
+  "tests/features/test_text_position.py::test_stacked_lines_each_keep_the_anchor",
+  "tests/features/test_text_position.py::test_anchor_under_a_translated_group_is_in_slide_coordinates",
+  "tests/test_text.py::test_text_anchor_from_a_css_class_centres_the_text",
+  "tests/test_text.py::test_text_anchor_inherited_from_a_group_centres_the_text",
+  "tests/features/test_text_chunk_rules.py::test_a_line_takes_the_anchor_of_its_own_tspan_not_of_the_first",
+  "tests/features/test_text_chunk_rules.py::test_the_anchor_of_a_tspan_however_declared",
+  "tests/features/test_text_chunk_rules.py::test_every_pair_of_anchors_on_stacked_lines",
+]
+note = "text-anchor start/middle/end from the attribute, the style attribute, a class/id rule, a group, nested groups or a nested svg, with the text's own value and rule-over-attribute precedence: a:pPr algn l/ctr/r and the frame's alignment edge (left, centre, right) on x within 0.06 px, top 0.8 em above y, wrap none, insets 0; every stacked line keeps it; case-insensitive keywords, invalid value = start. An explicit text-anchor=\"inherit\" takes the parent's value (tests/features/test_text_style.py::test_the_anchor_that_applies_to_the_first_character); right-to-left text: text.bidi; lists of x: text.tspan-positioning. Rendered ink position not verified in PowerPoint (frame edge only). Every line and every positioned chunk is aligned by the anchor of its own element chain (tspan attribute, style, class, else the text's, else a group's): lines with different anchors in one text each keep their own."
+
+[[feature]]
+id = "text.dominant-baseline"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_baseline.py::test_dominant_baseline_moves_the_text_as_chromium_does",
+  "tests/features/test_text_baseline.py::test_values_that_keep_the_alphabetic_baseline",
+  "tests/features/test_text_baseline.py::test_the_metrics_follow_the_kind_of_the_family_list",
+  "tests/features/test_text_baseline.py::test_however_the_baseline_is_declared",
+  "tests/features/test_text_baseline.py::test_the_anchor_is_untouched",
+  "tests/features/test_text_baseline.py::test_under_a_scale_and_a_translation",
+  "tests/features/test_text_baseline.py::test_a_rotated_axis_label_on_its_central_baseline",
+  "tests/features/test_text_baseline.py::test_every_line_of_a_stacked_text_and_a_text_without_y",
+  "tests/features/test_text_baseline.py::test_a_smaller_run_on_a_central_baseline_is_centred_on_it",
+]
+note = "dominant-baseline on a text (attribute, style, style sheet, inherited from a group, or on a tspan that holds the whole text) moves the frame by the distance Chromium draws the text below its alphabetic position: middle 0.264 em (0.223 em in a serif face), central 0.35, hanging 0.72, mathematical 0.45, text-before-edge 0.9, text-after-edge and ideographic -0.2 em of the font size (monospace faces: 0.264 / 0.275 / 0.68 / 0.425 / 0.85 / -0.3); auto, alphabetic, text-top, text-bottom, use-script, no-change, reset-size and unknown values leave it. All 45 face x value combinations are measured in Chromium (chromium_text_probes.BASELINE_FACES for Arial, Times New Roman and Courier New) and the frame is asserted to 0.06 px of them; anchor, scale, translation, stacked lines, a text without y. The corpus form, central under rotate(-90), moves the label 0.35 em along its own downward direction (to the right). A run of another size in such a text is centred as the browser centres it (a:rPr baseline). The face is not known at conversion: the metrics are those of the kind of the font-family list (its generic keyword or a known name; none = serif), so a face with other metrics than Arial / Times New Roman / Courier New is off by the difference of its ascent and descent (for these three: 0). svg2ooxml knew three of the values at other offsets (middle 0.2025, central 0.4, hanging 0.8 em) and shifted text-top / text-bottom, which a browser does not."
+
+[[feature]]
+id = "text.alignment-baseline"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_baseline.py::test_the_rise_of_an_inline_run",
+  "tests/features/test_text_baseline.py::test_however_the_baseline_is_declared",
+  "tests/features/test_text_baseline.py::test_the_output_is_schema_valid",
+]
+note = "alignment-baseline on a tspan lowers or raises that run by the same table as dominant-baseline (hanging 0.72 em below, central 0.35, middle 0.264, mathematical 0.45, text-before-edge 0.9, text-after-edge 0.2 em above; baseline / auto nothing), written as a:rPr baseline = rise / font size x 0.62 on a run sized font size / 0.62 (see text.sub-superscript-dy for the 0.62); on the text element itself it moves the frame (and wins over dominant-baseline there). Chromium's positions for every value: chromium_text_probes.INLINE_RISES. svg2ooxml ignored the property."
+
+[[feature]]
+id = "text.baseline-shift"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_baseline.py::test_the_rise_of_an_inline_run",
+  "tests/features/test_text_baseline.py::test_a_raised_run_is_written_larger_by_what_a_renderer_shrinks_it",
+  "tests/features/test_text_baseline.py::test_baseline_shift_however_it_is_declared",
+  "tests/features/test_text_baseline.py::test_baseline_shift_on_the_text_moves_the_line",
+  "tests/features/test_text_baseline.py::test_runs_keep_anchor_rotation_and_scale",
+  "tests/test_text.py::test_baseline_shift_super_becomes_a_native_superscript",
+  "tests/features/test_text_run_fixes.py::test_a_shift_inside_a_shifted_tspan_adds_up",
+  "tests/features/test_text_run_fixes.py::test_nested_shifts_however_declared_and_anchored",
+  "tests/features/test_text_run_fixes.py::test_a_shift_on_the_text_moves_the_line_and_a_tspan_adds_to_it",
+]
+note = "baseline-shift on a tspan raises the run by the value Chromium uses: sub / super = -/+ half the font's height (0.55 em: 11 px at 20 px, 5.5 px for a 10 px run), a length (5, -5, 3pt), em and % of the run's font size (0.5em and 50% of 20 px = 10 px), by attribute, style or style sheet; 0, baseline and invalid values leave the run plain; not inherited from a group; on the text element it moves the frame. The run stays in the one frame with a:rPr baseline = rise / font size x 0.62 and sz = size / 0.62, so baseline x sz is the rise itself (asserted for all 24 forms in chromium_text_probes.INLINE_RISES, which Chromium reproduces). Before, sub / super and every length collapsed to -25 % / +30 % and em was dropped. Nested shifts add up as in Chromium (review T3): a baseline-shift inside a shifted tspan is measured from the shifted baseline (5 inside 5 raises by 10; super inside super by 2 x 0.55 em; a tspan without its own shift stays on its parent's), from attribute, style or class, on any nesting depth, with the text's own shift on top."
+
+[[feature]]
+id = "text.sub-superscript-dy"
+group = "text"
+status = "approximate"
+tests = [
+  "tests/features/test_text_runs.py::test_a_dy_shifted_tspan_is_a_native_subscript_run_in_one_box",
+  "tests/features/test_text_runs.py::test_a_negative_dy_is_a_superscript_and_a_later_dy_that_shifts_back_is_plain_again",
+  "tests/features/test_text_runs.py::test_dy_adds_up_along_the_text",
+  "tests/features/test_text_runs.py::test_dy_in_em_is_relative_to_the_font_size",
+  "tests/features/test_text_runs.py::test_script_run_size_compensates_the_renderers_automatic_shrink_within_five_percent",
+  "tests/features/test_text_runs.py::test_the_shift_is_the_dy_itself",
+  "tests/features/test_text_baseline.py::test_a_dy_on_the_first_characters_moves_the_line_and_later_ones_are_runs",
+  "tests/features/test_text_baseline.py::test_the_characters_after_a_dy_tspan_stay_shifted_as_in_a_browser",
+  "tests/features/test_text_runs.py::test_the_alignment_of_a_text_with_a_script_run_is_kept",
+  "tests/features/test_text_runs.py::test_a_script_run_between_plain_text_keeps_the_formula_in_order",
+  "tests/test_text.py::test_dy_shift_becomes_a_native_subscript_in_one_text_box",
+  "tests/test_text.py::test_no_private_marker_characters_reach_the_slide",
+]
+note = "An inline tspan shifted by dy stays a run of one frame (one paragraph, alignment kept, top 0.8 em above y) raised or lowered by exactly its dy: a:rPr baseline = -dy / font size x 0.62 on a run written at size / 0.62, so baseline x sz = the dy (dy 5 on a 12 px run: -25833 at 14.52 pt). dy adds up along the text, a later dy that shifts back is plain again, em is the tspan's own em, and the characters after the tspan stay shifted as in Chromium (a dy is not undone at the end tag); a dy on the first characters moves the frame instead. APPROXIMATE: the 0.62 is the share of its nominal size at which LibreOffice draws a shifted run (checked by eye against Chromium); PowerPoint's share is not verified here, and a different share changes both the drawn size and the rise of such a run by the same factor."
+
+[[feature]]
+id = "text.tspan-lines"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_position.py::test_lines_stacked_with_x_and_dy_are_one_box_per_line",
+  "tests/features/test_text_position.py::test_stacked_lines_with_dy_in_em_use_the_font_size",
+  "tests/features/test_text_position.py::test_stacked_lines_with_y_and_with_negative_dy",
+  "tests/features/test_text_position.py::test_stacked_lines_inherit_text_styling_and_override_it",
+  "tests/features/test_text_position.py::test_stacked_lines_with_the_font_size_inherited_from_a_group_or_a_style_sheet",
+  "tests/features/test_text_position.py::test_an_inline_styled_span_inside_a_stacked_line_stays_one_box_of_runs",
+  "tests/features/test_text_position.py::test_a_blank_line_leaves_a_gap_and_is_not_drawn",
+  "tests/features/test_text_position.py::test_indented_source_lines_do_not_add_characters",
+  "tests/test_text.py::test_stacked_tspans_become_one_box_per_line_in_order",
+  "tests/test_text.py::test_stacked_line_with_an_inline_styled_span_stays_one_line",
+]
+note = "Lines stacked with tspan x + dy (px or em of the text's size, accumulating), x + y, negative dy, indented source: one frame per line at (x, y_line - 0.8 em), the text's styling inherited and overridden per line, font size from a group or style sheet, an inline styled span stays a run of its line, a blank line leaves its gap and no box. A dy in em on a tspan with its own font-size is em of that tspan (Chromium; tests/features/test_text_units.py)."
+
+[[feature]]
+id = "text.tspan-inline-style"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_runs.py::test_inline_tspans_with_own_fill_weight_style_and_size_are_runs_of_one_box",
+  "tests/features/test_text_runs.py::test_nested_tspans_resolve_style_down_the_nesting",
+  "tests/features/test_text_runs.py::test_three_levels_of_nesting_keep_every_character_in_order",
+  "tests/features/test_text_runs.py::test_tspan_size_in_percent_is_relative_to_the_parent",
+  "tests/features/test_text_runs.py::test_tspan_styling_from_the_style_attribute_and_a_class",
+  "tests/features/test_text_runs.py::test_text_styling_is_inherited_by_tspans_and_can_be_switched_off",
+  "tests/features/test_text_runs.py::test_tspan_font_family_is_a_run_property",
+  "tests/features/test_text_runs.py::test_runs_of_a_centred_text_stay_in_one_centred_box",
+  "tests/test_text.py::test_nested_tspans_keep_every_character_in_reading_order",
+  "tests/test_units.py::test_flatten_carries_the_styling_of_outer_spans_to_inner_text",
+]
+note = "Inline tspans with their own fill, font-weight, font-style, font-size (px, % of the parent), font-family, from attributes, style attributes or classes, nested up to three levels and inherited from a group: runs of one a:p/frame with sz (px x 0.75 x 100), b, i, solidFill, latin; a text-anchor=middle text stays one centred frame. A space after a tspan that contains a tspan is lost and em sizes on a tspan resolve against 16 px: both D-candidates owned by text.whitespace-collapse and text.font-size."
+
+[[feature]]
+id = "text.tspan-positioning"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_chunks.py::test_every_absolute_x_is_a_chunk_aligned_by_the_anchor",
+  "tests/features/test_text_chunks.py::test_characters_without_a_position_follow_their_chunk",
+  "tests/features/test_text_chunks.py::test_dx_and_dy_lists_are_spacing_and_shifts_in_one_box",
+  "tests/features/test_text_chunks.py::test_positions_that_restate_the_pen_stay_one_box",
+  "tests/features/test_text_chunks.py::test_a_dx_back_over_a_character_starts_a_frame_of_its_own",
+  "tests/features/test_text_chunks.py::test_a_subscript_under_a_superscript_as_the_corpus_writes_it",
+  "tests/features/test_text_chunks.py::test_lists_in_units_under_a_transform_and_with_styling",
+  "tests/features/test_text_chunks.py::test_a_list_text_is_schema_valid_and_keeps_every_character",
+  "tests/features/test_text_chunks.py::test_a_dx_gap_is_character_spacing_on_the_character_before_it",
+  "tests/features/test_text_chunks.py::test_a_dx_in_front_of_the_first_character_moves_the_text_and_a_dx_list_is_one_box",
+  "tests/test_text.py::test_dx_gap_keeps_the_words_apart_in_one_box",
+  "tests/features/test_text_chunk_rules.py::test_chunks_of_an_x_list_take_the_anchor_of_their_own_element",
+  "tests/features/test_text_chunk_rules.py::test_a_chunk_is_aligned_by_the_element_of_its_first_character",
+  "tests/features/test_text_chunk_rules.py::test_a_y_list_is_a_baseline_shift_in_one_frame_like_a_dy_list",
+  "tests/features/test_text_chunk_rules.py::test_a_vertical_move_of_more_than_an_em_is_a_new_line_for_y_and_dy_alike",
+  "tests/features/test_text_chunk_rules.py::test_where_the_pen_is_unknown_every_position_keeps_its_frame",
+]
+note = "Lists of x / y / dx / dy position characters one by one. As in SVG's layout, every character with an absolute x or y starts a chunk, and each chunk becomes one text frame at its position, aligned by text-anchor on that position (x=\"100 150 200\" with middle: three frames centred on 100, 150, 200; svg2ooxml left-aligned every glyph at its x); characters without a position follow in the frame of their chunk (x=\"10 40\" for ABC: A, then BC); a new y alone starts a frame at the pen position. Inside a chunk a dx is character spacing on the character before it (a:rPr spc, exact) and a dy the baseline shift of the characters after it (see text.sub-superscript-dy); a dx in front of the first character moves the frame; em / % / units resolve as for text.position; styling of tspans and groups is kept. With a face whose metrics the converter knows (Arial, Helvetica, Times New Roman, Courier New and the Liberation equivalents) absolute positions that restate the pen position within 0.5 em, as SVGs exported from PDF write them, stay ONE frame with the difference as spacing; with any other face each positioned glyph keeps its own frame (exact start, more frames). A dx that moves the pen back beyond the character before it (a subscript set under a superscript: the corpus writes s, (1) raised, t-h lowered with dx=-15) starts a frame of its own at the pen position computed from the tabulated advances (svgpptx.text_metrics: exact for the faces above - Chromium's 27.77 px in the corpus form - an estimate within the difference of the real face's advances otherwise), and the chunk begins at its leftmost character as in Chromium; a smaller negative dx is negative spacing in the same frame. All positions: chromium_text_probes.CHUNKS and DX_GAPS. Per-glyph rotation stays unsupported (text.rotate-attribute). THE FRAME RULE (review round 1, svgpptx.text_chunks.FRAME_RULE; the same for x, y, dx and dy lists and for a tspan with its own x or y among other characters): a new frame starts only where the pen jumps - (1) at an absolute x that is not where the pen already is, (2) at a dx that moves back over the character before it, (3) at a vertical move (an absolute y, or the sum of the dy) of more than 1 em from the frame's baseline, which is a new line. Everything else stays in the frame: dx is character spacing, a vertical move of up to 1 em is the baseline shift of the following characters (y=\"50 60 70\" and dy=\"0 10 10\" give the same single frame with rises 0 / -10 / -20 px, where y lists used to give one frame per character), and an absolute x within 0.5 em of the pen is spacing. The pen is only known for a start-anchored chunk in a face with tabulated metrics; otherwise every absolute x or y keeps its own frame (Chromium centres only the first chunk of a middle-anchored y list). Each frame takes the text-anchor of the element that holds its FIRST character (Chromium), not the anchor of the text's first tspan: <tspan x=200 text-anchor=middle>Title</tspan><tspan x=10 dy=30>left line</tspan> centres the title on 200 and starts the second line at 10 (it was centred on 10 after the previous round - a regression, fixed). Positions are counted per code point as Chromium counts them (not per UTF-16 unit); see text.combining for grapheme clusters."
+
+[[feature]]
+id = "text.rotate-attribute"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_unsupported.py::test_per_glyph_rotation_is_reported",
+  "tests/features/test_text_unsupported.py::test_no_rotation_or_a_rotate_that_is_not_the_text_attribute_is_not_reported",
+  "tests/features/test_text_unsupported.py::test_the_text_with_a_rotate_attribute_is_the_only_thing_lost",
+  "tests/features/test_text_unsupported.py::test_the_unsupported_text_features_are_listed_together",
+]
+note = "A non-zero per-glyph rotate list on text or tspan: svg2ooxml turns the whole text into a vector picture (a p:pic of the full canvas, not editable text, no text frame) with no warning of its own; detector text.rotate-attribute (unsupported.py) now reports UNSUPPORTED_FEATURE. rotate=\"0\" and an animateMotion rotate are not reported. The rest of the drawing stays native."
+
+[[feature]]
+id = "text.rotation"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_position.py::test_rotation_about_a_point_keeps_the_anchor_where_the_transform_puts_it",
+  "tests/features/test_text_position.py::test_rotation_keeps_the_text_anchor",
+  "tests/features/test_text_position.py::test_rotation_written_as_translate_then_rotate",
+  "tests/features/test_text_position.py::test_rotation_set_on_a_group",
+  "tests/features/test_text_position.py::test_rotation_of_a_text_inside_a_translated_and_rotated_group",
+  "tests/features/test_text_position.py::test_rotated_axis_label_with_central_baseline_like_the_corpus",
+  "tests/features/test_text_position.py::test_rotated_text_keeps_its_runs_and_leaves_no_internal_tag",
+  "tests/features/test_text_position.py::test_a_rotation_below_half_a_degree_is_not_applied",
+  "tests/test_text.py::test_rotated_text_is_rotated_and_clean",
+  "tests/test_text.py::test_rotated_text_keeps_its_runs",
+]
+note = "rotate() about a point, translate+rotate, on the text or its group, also nested in a translated group, middle/end anchors, the corpus's axis-label shape (rotate(-90), middle, central): a:xfrm rot = angle x 60000 (clockwise, 0..360) and the SVG anchor point lands where the transform puts it within 0.1 px (box turned about its centre, baseline 0.8 em below the frame top); runs kept, no internal tag left in descr; rotations below 0.5 degree are not applied. Rendered ink not verified in PowerPoint."
+
+[[feature]]
+id = "text.transformed"
+group = "text"
+status = "approximate"
+tests = [
+  "tests/features/test_text_position.py::test_translate_moves_the_box",
+  "tests/features/test_text_position.py::test_uniform_scale_scales_font_size_and_position_exactly",
+  "tests/features/test_text_position.py::test_non_uniform_scale_uses_the_geometric_mean_size_and_bounds_the_error",
+  "tests/features/test_text_position.py::test_skew_keeps_the_anchor_and_loses_the_shear",
+  "tests/features/test_text_position.py::test_matrix_with_shear_becomes_a_rotation_and_a_mean_size",
+]
+note = "translate and uniform scale are exact (sz and the anchor within 0.1 px); non-uniform scale(2 3) gives sz = 15 pt x sqrt(6) with the anchor exact: glyphs 22 % too wide and 18 % too short against Chromium (bound 25 %); skewX(30) keeps the anchor but the box stays upright (no shear: a glyph top 0.72 em high is 8.3 px off); matrix(1 .2 -.2 1 ..) becomes rot = atan(0.2) = 11.31 degrees and sz scaled by sqrt(det). A mirroring scale(-1 1) becomes a 180 degree rotation (upside-down, not mirrored; not pinned)."
+
+[[feature]]
+id = "text.font-family"
+group = "text"
+status = "approximate"
+tests = [
+  "tests/features/test_text_runs.py::test_the_first_family_of_the_list_becomes_the_latin_typeface",
+  "tests/features/test_text_runs.py::test_a_generic_family_maps_to_a_common_font",
+  "tests/features/test_text_runs.py::test_font_family_from_style_attribute_style_sheet_and_group",
+  "tests/features/test_text_runs.py::test_a_text_without_font_family_names_no_typeface",
+  "tests/features/test_text_run_fixes.py::test_a_run_with_a_complex_script_names_its_typeface",
+  "tests/features/test_text_run_fixes.py::test_only_the_runs_that_hold_such_characters_get_it",
+]
+note = "The first family of the list becomes a:latin typeface (quotes stripped, also with &quot;), later fallbacks are dropped (system-ui is kept as a name); generics map to Times New Roman (serif), Arial (sans-serif), Courier New (monospace), Comic Sans MS (cursive), Impact (fantasy); an uninstalled name is kept as written; from attribute, style, style sheet or group, per tspan; a text without family names no typeface (theme font, the browser would use serif). East Asian typeface: see text.cjk. Complex scripts: every run that holds Hebrew, Arabic, Syriac, Thaana, an Indic script, Thai, Lao, Tibetan, Myanmar or Khmer characters also names a:cs (PowerPoint draws those characters with the complex-script typeface, not a:latin): the first real, non East Asian face of the family list, else a face that ships with Windows for the script and kind (Arial / Times New Roman / Courier New for Hebrew and Arabic, Nirmala UI for Indic scripts, Leelawadee UI for Thai, Lao and Khmer); a text with no family names none (theme fonts). Runs without such characters are untouched."
+
+[[feature]]
+id = "text.font-size"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_style.py::test_font_size_as_chromium_computes_it",
+  "tests/features/test_text_style.py::test_relative_font_sizes_follow_the_parent",
+  "tests/features/test_text_style.py::test_tspan_font_sizes_are_relative_to_the_text",
+  "tests/features/test_text_style.py::test_a_text_of_size_zero_draws_nothing",
+  "tests/features/test_text_paint.py::test_font_size_units",
+  "tests/features/test_text_paint.py::test_font_size_inherited_from_a_group_set_by_style_and_by_a_style_sheet",
+  "tests/features/test_text_paint_fixes.py::test_a_font_size_expression_is_evaluated",
+  "tests/features/test_text_paint_fixes.py::test_an_expression_wherever_it_is_declared",
+]
+note = "font-size is written on every run as Chromium computes it, sz = px x 75: no font-size anywhere = 16 px (sz 1200; svg2ooxml wrote none and PowerPoint drew 18 pt); the keywords xx-small 9, x-small 10, small 13, medium 16, large 18, x-large 24, xx-large 32, xxx-large 48 px; larger / smaller = x 1.2 / / 1.2 of the parent's; em and % of the parent's size (a tspan's 2em in a 20 px text = 40 px); rem of 16 px; pt, pc, in, cm, mm, px, plain numbers; invalid and negative values inherit; by attribute, style, style sheet, from groups, on tspans and nested tspans. The frame follows (top = y - 0.8 em, height 1.5 em of the computed size). A size of 0 draws nothing: the text (or run) is left out. ex is taken as 0.5 em. All values: chromium_text_probes.STYLES. Expressions: calc(), min(), max(), clamp() with sums, differences, products and quotients of numbers, px / pt / pc / in / cm / mm / Q / em / rem / ex and percentages, nested, are evaluated as Chromium computes them (calc(10px + 20px) = 30, calc(1em + 50%) in a 20 px group = 30, clamp(10px, 5em, 40px) = 40; chromium_paint_probes.CALC_SIZES, 12 forms, as declaration and as attribute); an invalid expression (calc(10px + bogus), calc(10px +20px) without the spaces CSS requires) is no declaration and the inherited size applies, as in Chromium. svg2ooxml read none of them and drew 16 px. Expressions only a browser can evaluate: row text.font-size-expression."
+
+[[feature]]
+id = "text.font-size-expression"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_paint_fixes.py::test_an_expression_only_a_browser_can_evaluate_is_reported",
+]
+note = "A font-size expression whose value depends on what only a browser knows: viewport units (vw, vh, vmin, vmax), font-relative units other than em / rem / ex (ch, lh, cap ...), var(), attr(), env() and math functions other than calc / min / max / clamp. The text is converted at the inherited size (not svg2ooxml's 16 px default) and detector text.font-size-expression reports UNSUPPORTED_FEATURE. Sums and products of px / pt / em / rem / % are evaluated (row text.font-size)."
+
+[[feature]]
+id = "text.font-weight"
+group = "text"
+status = "approximate"
+tests = [
+  "tests/features/test_text_runs.py::test_font_weight_becomes_the_bold_flag",
+  "tests/features/test_text_runs.py::test_font_weight_from_style_attribute_style_sheet_and_group",
+  "tests/features/test_text_runs.py::test_relative_weights_follow_the_parent",
+  "tests/features/test_text_runs.py::test_weight_quantisation_error_is_at_most_three_steps",
+  "tests/features/test_text_runs.py::test_semi_bold_weight_is_bold_in_a_style_sheet_too",
+  "tests/test_text.py::test_semi_bold_weight_is_bold",
+]
+note = "DrawingML has a bold flag only: normal, lighter, 100-500 and invalid values give no b, bold, bolder, 600-1000 give b=\"1\" (relative weights follow the parent, from attribute, style, class or group); the error against the nearest of regular (400) and bold (700) is at most 300 weight steps (weight 100). Light and medium faces cannot be selected."
+
+[[feature]]
+id = "text.font-style"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_runs.py::test_font_style_becomes_the_italic_flag",
+  "tests/features/test_text_runs.py::test_font_style_from_style_attribute_style_sheet_and_group_and_overridden_by_a_tspan",
+]
+note = "italic and oblique give i=\"1\", normal none, from attribute, style, class or group and overridden by a tspan. Oblique with an angle (oblique 10deg, oblique -8deg) is italic too, oblique 0deg is upright (tests/features/test_text_style.py::test_oblique_is_italic); the angle itself has no DrawingML counterpart."
+
+[[feature]]
+id = "text.font-variant"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_style.py::test_small_caps_however_declared",
+  "tests/features/test_text_style.py::test_small_caps_on_single_runs",
+  "tests/features/test_text_style.py::test_all_small_caps_shows_every_letter_as_a_small_capital",
+  "tests/features/test_text_style.py::test_no_small_caps",
+  "tests/features/test_text_paint.py::test_font_variant_shorthand_property",
+  "tests/features/test_text_run_fixes.py::test_small_capitals_keep_their_characters_too",
+]
+note = "Small capitals are a:rPr cap=\"small\" on exactly the runs that have them: font-variant=\"small-caps\" (attribute, style, style sheet, group), the CSS longhand font-variant-caps (style and style sheet only; as an attribute Chromium ignores it), the font shorthand, petite-caps (drawn as small capitals, as a browser does without a petite-caps face); a tspan can switch them on or off. all-small-caps (and all-petite-caps) also draws capitals small, which DrawingML's small capitals do not: the characters are lower-cased and cap=\"small\" set, so the slide shows the same glyphs (the stored text is lower case). svg2ooxml applied font-variant only when set on the text, to all runs, and spaced the characters out. Small capitals never change the stored characters (cap=\"small\"), except all-small-caps as said; with text-transform: uppercase on the same run the capitals win (cap=\"all\"), as Chromium draws full capitals."
+
+[[feature]]
+id = "text.font-stretch"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_unsupported.py::test_font_stretch_is_reported",
+  "tests/features/test_text_unsupported.py::test_neutral_font_stretch_is_not_reported",
+  "tests/features/test_text_unsupported.py::test_the_unsupported_text_features_are_listed_together",
+]
+note = "DrawingML has no font width: font-stretch other than normal/100% is dropped; detector text.font-stretch reports UNSUPPORTED_FEATURE (attribute, style, style sheet); the text itself is converted unchanged."
+
+[[feature]]
+id = "text.font-size-adjust"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_unsupported.py::test_font_size_adjust_is_reported",
+  "tests/features/test_text_unsupported.py::test_font_size_adjust_none_is_not_reported",
+]
+note = "DrawingML has no x-height adjustment: font-size-adjust other than none is dropped; detector text.font-size-adjust reports UNSUPPORTED_FEATURE; the text keeps its size."
+
+[[feature]]
+id = "text.font-shorthand"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_style.py::test_the_font_shorthand",
+  "tests/features/test_text_style.py::test_the_shorthand_on_a_tspan_resets_what_the_text_set",
+  "tests/features/test_text_style.py::test_a_font_attribute_or_an_invalid_shorthand_is_ignored_as_in_chromium",
+  "tests/features/test_text_style.py::test_small_caps_from_the_shorthand",
+]
+note = "The CSS font shorthand (style attribute or style sheet; on a text, a tspan or a group) is expanded at its place in the cascade into font-style, font-variant, font-weight, font-stretch, font-size and font-family: [style || small-caps || weight || stretch] size[/line-height] family; what it leaves out is reset to normal (font:20px Arial on a bold italic text is regular), a longhand declared after it wins, a line height is dropped (SVG text has none), an oblique angle is italic, size keywords and em work, a system-font keyword gives 16 px sans-serif. An invalid shorthand (no size or no family) is ignored, and so is font as an attribute: it is no presentation attribute and Chromium ignores it (probe 'the font attribute is no presentation attribute'). svg2ooxml ignored the shorthand altogether."
+
+[[feature]]
+id = "text.decoration"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_style.py::test_decoration_lines",
+  "tests/features/test_text_style.py::test_decoration_on_single_runs_and_inherited_by_runs",
+  "tests/features/test_text_style.py::test_the_colour_of_an_underline",
+  "tests/features/test_text_style.py::test_the_output_is_schema_valid",
+  "tests/features/test_text_paint.py::test_text_decoration_on_the_text",
+  "tests/features/test_text_paint.py::test_decoration_on_the_text_reaches_its_tspans",
+  "tests/features/test_text_paint_fixes.py::test_the_underline_keeps_the_colour_of_the_element_that_declares_it",
+  "tests/features/test_text_paint_fixes.py::test_text_decoration_color_is_ignored_as_in_chromium",
+  "tests/features/test_text_paint_fixes.py::test_an_underline_declared_on_a_group_or_again_on_a_tspan",
+  "tests/features/test_text_paint_fixes.py::test_a_tspan_that_adds_a_strike_takes_the_underline_over",
+  "tests/features/test_text_paint_fixes.py::test_the_underline_has_the_opacity_of_the_element_that_declares_it",
+]
+note = "underline and line-through become a:rPr u and strike on every run they are painted on: text-decoration (attribute, style, style sheet), the CSS longhand text-decoration-line (style and style sheet; ignored as an attribute, as in Chromium), both lines together, on a tspan (only its runs), and from a group or an outer element: a decoration is painted on everything inside the element that declares it and text-decoration=none inside cannot undo it (CSS propagation). The line style of the shorthand or of text-decoration-style maps to u = dbl, dotted, dash, wavy; Colour, as Chromium paints SVG text (chromium_paint_probes.PAINT_PROBES, 9 probes): every line has the fill and fill-opacity of the nearest element that declares a text-decoration (a red text's underline stays red under a blue tspan; a tspan or group that declares a decoration itself paints all lines on it in its own fill), written as a:uFill with a:alpha when it differs from the run's colour; text-decoration-color and a colour in the shorthand have NO effect on SVG text in Chromium and are ignored (review round 1 corrected this: the row used to turn them into a:uFill). blink and none write nothing. Not expressible: the colour or style of a strike-through (DrawingML strikes in the run's colour, so a strike declared on a red text is blue across a blue tspan where Chromium draws it red) and overline (row text.decoration-overline)."
+
+
+[[feature]]
+id = "text.decoration-overline"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_unsupported.py::test_an_overline_is_reported",
+  "tests/features/test_text_unsupported.py::test_no_overline_is_not_reported",
+  "tests/features/test_text_unsupported.py::test_the_other_lines_of_an_overlined_text_are_kept",
+]
+note = "DrawingML runs have an underline and a strike-through but no line above the text: text-decoration overline (attribute, style, text-decoration-line, style sheet, on a tspan or on a group that holds text) is dropped; detector text.decoration-overline reports UNSUPPORTED_FEATURE. The text and its other decoration lines are converted unchanged."
+[[feature]]
+id = "text.letter-spacing"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_spacing.py::test_letter_spacing_as_chromium_computes_it",
+  "tests/features/test_text_spacing.py::test_each_run_has_its_own_spacing",
+  "tests/features/test_text_spacing.py::test_letter_spacing_on_tspans",
+  "tests/features/test_text_spacing.py::test_the_forms_of_the_official_corpus",
+  "tests/features/test_text_spacing.py::test_spacing_scales_with_the_text",
+  "tests/features/test_text_spacing.py::test_spacing_in_a_larger_rendered_document_and_under_rotation",
+  "tests/features/test_text_spacing.py::test_spacing_keeps_the_alignment_point",
+  "tests/features/test_text_spacing.py::test_spacing_on_stacked_lines_and_sub_superscripts",
+  "tests/features/test_text_spacing.py::test_the_ex_unit_is_taken_as_half_an_em",
+  "tests/features/test_text_spacing.py::test_extreme_spacing_stays_inside_the_schema",
+]
+note = "letter-spacing becomes a:rPr spc = px x 0.75 x 100 on every run (3 px -> 225, -0.5 px -> -38; 0 and normal write none), computed as Chromium computes the property: px, pt, mm and plain numbers; em and % of the font size of the element that declares it (0.1em of 20 px = 2 px; a group's 0.5em at its own 10 px = 5 px); inherited from groups; set by attribute, style or style sheet; on a tspan (each run its own value, also 0 inside a spaced text); an invalid value is no declaration (the parent's applies); scaled with the text under a transform; clamped to the schema's +-4000 pt. Chromium's character positions reproduce every expected value (chromium_text_probes.LETTER_SPACING, SPACING_PER_RUN). ex is taken as 0.5 em (Arial: 0.53 em, 6 % off). svg2ooxml read the property only on the text element and em against a fixed size; the value now travels as a share of the font size (svgpptx.text_spacing). Not verified in PowerPoint: a browser counts the spacing after the last character in the anchor (an end-anchored text ends one spacing before x, chromium probe 'letter spacing and text-anchor end'); LibreOffice does not, so there the ink of an end-anchored spaced text sits one spacing (a centred one half a spacing) further right."
+
+[[feature]]
+id = "text.word-spacing"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_unsupported.py::test_word_spacing_is_reported",
+  "tests/features/test_text_unsupported.py::test_neutral_word_spacing_is_not_reported",
+  "tests/features/test_text_unsupported.py::test_the_unsupported_text_features_are_listed_together",
+]
+note = "DrawingML has no word spacing (spc applies to every character): word-spacing is dropped (the browser widens the gaps, e.g. +10 px per space); detector text.word-spacing reports UNSUPPORTED_FEATURE for a non-zero value on a text, group or style rule; normal and 0 are not reported."
+
+[[feature]]
+id = "text.kerning"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_unsupported.py::test_switching_kerning_off_is_reported",
+  "tests/features/test_text_unsupported.py::test_default_kerning_is_not_reported",
+  "tests/features/test_text_unsupported.py::test_the_unsupported_text_features_are_listed_together",
+]
+note = "Switching kerning off (SVG 1.1 kerning=0, CSS font-kerning:none) is not carried to DrawingML; detector text.kerning reports it; auto/normal/non-zero kerning is not reported. (No width difference was measurable in Chromium for the test string.)"
+
+[[feature]]
+id = "text.text-length"
+group = "text"
+status = "approximate"
+tests = [
+  "tests/features/test_text_layout.py::test_text_length_is_spacing_between_the_characters",
+  "tests/features/test_text_layout.py::test_a_stretched_text_keeps_its_anchor",
+  "tests/features/test_text_layout.py::test_text_length_with_runs_letter_spacing_and_units",
+  "tests/features/test_text_layout.py::test_text_length_on_a_tspan_and_on_texts_it_cannot_stretch",
+  "tests/features/test_text_bounds.py::test_the_stated_bound_holds_over_the_whole_probe_set",
+  "tests/features/test_text_bounds.py::test_without_kerning_a_tabulated_face_is_exact",
+  "tests/features/test_text_bounds.py::test_the_probe_set_is_the_stated_one",
+]
+note = "textLength (on a text or a tspan; in any unit; with either lengthAdjust) is written as the spacing a browser adds: (stated length - natural advance) / (characters - 1) more after every character but the last (a:rPr spc on the runs, the last character a run of its own without it), added to an existing letter-spacing; anchor, runs and styling are kept, a scale scales it. For lengthAdjust=spacing (the default) this is Chromium's layout (probe 'textLength adds spacing between the characters': 22.03 px more after each of six characters for Abc def over 200 px; the converter writes 22.03). APPROXIMATE in two respects: (1) the natural advance comes from the tabulated metrics of Arial / Times New Roman / Courier New (svgpptx.text_metrics): the tables hold plain advances WITHOUT kerning, so the end of the text is off by what a layout engine kerns and, for another face, by the difference of the advances. MEASURED BOUND (review round 1; tests/features/text_bounds.py against Chromium: 9 labels incl. the kerned pairs Te, AV, To, Wa and kerned phrases, 12 / 20 / 36 px; asserted by test_text_bounds): Arial / Times New Roman / Courier New: at most 0.72 em (worst: AVATAR WAVE in Times New Roman, 25.4 px at 36 px; Arial 0.41 em; Courier New and labels without kerned pairs such as Hello world 0.01 em: the whole error is kerning; single pairs 0.04 to 0.11 em). Faces without a table (Verdana and Georgia, neither installed on the measuring machine, where Chromium draws both in its default serif face with the widths of Times New Roman, so these two columns stand for 'a face the converter has no table for', not for the real Verdana and Georgia; DejaVu Sans, Noto Sans CJK SC with Latin and Chinese labels): at most 0.95 em (worst: Year To Date Total, 18.5 px at 20 px; mean 0.17 to 0.33 em per face). These are large: a kerned all-capitals heading can end most of a character early or late; (2) lengthAdjust=spacingAndGlyphs stretches the glyphs in a browser, which an editable run cannot do: the text has the stated length (same start and end) but its glyphs keep their natural width with the space between them instead. One character or a length of 0 leaves the text alone. svg2ooxml wrote spc in thousandths of a px (19333 where about 1650 is meant) and the glyphs flew apart."
+
+[[feature]]
+id = "text.writing-mode"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_layout.py::test_a_vertical_text_is_a_column_from_y_centred_on_x",
+  "tests/features/test_text_layout.py::test_the_anchor_of_a_vertical_text_is_along_the_column",
+  "tests/features/test_text_layout.py::test_vertical_text_from_a_group_under_a_transform_and_with_runs",
+  "tests/features/test_text_layout.py::test_text_orientation_chooses_how_the_letters_stand",
+  "tests/features/test_text_layout.py::test_horizontal_writing_modes_are_untouched",
+]
+note = "A vertical writing-mode (tb, tb-rl, vertical-rl, vertical-lr, sideways-*; attribute, style, style sheet, group) is one frame that runs top to bottom from the text's point: as wide as a line is high (1.5 em), centred on x, starting at y (text-anchor middle / end: centred on / ending at y), bodyPr vert=\"eaVert\" (Latin letters turned 90 degrees clockwise, East Asian characters upright: CSS text-orientation mixed, the default) with the line centred in the column (anchor=\"ctr\"). Chromium's layout: characters from y = 50 down, column 89..111 for x = 100, identical for vertical-rl and vertical-lr (probes 'vertical text runs down from y, centred on x', 'vertical-lr runs down too', 'a centred vertical text'); frame asserted to 0.06 px. text-orientation: upright is vert=\"wordArtVert\" (letters stacked upright), sideways is vert=\"vert\". The length of the column is the converter's estimate of the line (0.6 em per character), which matters only for where a middle- or end-anchored column starts in a renderer whose glyphs are narrower or wider. svg2ooxml left the frame horizontal beside x and made vertical-lr read bottom to top. LibreOffice draws eaVert and vert as described (checked by eye) but not wordArtVert; PowerPoint not verified."
+
+[[feature]]
+id = "text.bidi"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_layout.py::test_hebrew_and_arabic_are_aligned_by_the_anchor_alone",
+  "tests/features/test_text_layout.py::test_direction_rtl_mirrors_the_anchor",
+  "tests/features/test_text_layout.py::test_right_to_left_runs_keep_their_styling_and_order",
+  "tests/features/test_text_layout.py::test_hebrew_and_arabic_characters_are_kept_in_logical_order",
+  "tests/features/test_text_layout.py::test_a_centred_right_to_left_text_is_centred_on_x",
+  "tests/features/test_text_layout.py::test_a_latin_text_with_a_hebrew_word_stays_left_to_right",
+  "tests/features/test_text_paint_fixes.py::test_an_override_is_written_as_formatting_characters_around_the_logical_text",
+  "tests/features/test_text_paint_fixes.py::test_an_overridden_text_keeps_its_anchor",
+  "tests/features/test_text_paint_fixes.py::test_an_override_on_a_tspan_wraps_that_tspan_only",
+  "tests/features/test_text_paint_fixes.py::test_a_left_to_right_override_on_hebrew",
+  "tests/features/test_text_paint_fixes.py::test_embed_and_isolate_on_a_tspan_and_plaintext",
+]
+note = "Hebrew and Arabic text is kept in logical order in ordinary runs and aligned as SVG aligns it, by text-anchor and the direction property alone: in a left-to-right document (the default) start = left edge on x (algn l), middle = centred, end = right edge on x, with no rtl flag; with direction=rtl (attribute, style, group) the anchor is mirrored (start = right edge on x, algn r) and the paragraph is rtl=\"1\". Chromium: a Hebrew text with anchor start covers x..x+90, with anchor end it ends at x, a direction=rtl text ends at x (probes 'Hebrew starts at x ...', 'Hebrew with text-anchor end ...', 'direction rtl ...'); frame edges asserted to 0.06 px, mixed Latin / Hebrew and styled runs included. svg2ooxml flagged every text containing Hebrew or Arabic as right-to-left and mirrored its alignment while placing the frame for left-to-right, so the ink landed up to the frame's width away. unicode-bidi (attribute, style, style sheet; text or tspan): DrawingML has no run property that forces a direction (a:pPr rtl is the paragraph's), so the property is written as plain text writes it, with the Unicode formatting characters CSS defines it by, around the element's characters: bidi-override and isolate-override = RLO U+202E / LRO U+202D ... PDF U+202C, embed = RLE / LRE ... PDF, isolate = RLI / LRI ... PDI; plaintext on the text takes the paragraph direction from the first strong character and does nothing on a tspan. The stored text stays in logical order (\"ABC def\" is stored and edited as \"ABC def\", drawn \"fed CBA\" ending at x as in Chromium: chromium_paint_probes.PAINT_TEXT_PROBES, 13 probes incl. Chromium laying RLO...PDF out identically); the formatting characters take no room in the frame. LibreOffice draws the override reversed (checked once, not gate evidence); PowerPoint not verified here. Inside a text whose glyphs are placed one by one: row text.bidi-override."
+
+[[feature]]
+id = "text.bidi-override"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_paint_fixes.py::test_an_override_on_glyphs_placed_one_by_one_is_reported",
+  "tests/features/test_text_paint_fixes.py::test_a_text_without_override_is_not_reported",
+]
+note = "unicode-bidi: bidi-override / isolate-override inside a text whose glyphs are placed one by one (lists of x / y / dx / dy, rotate, or a textPath): such a text is cut into frames in logical order before the override is written, so the forced order of the whole stretch cannot be kept; each frame still carries the override characters for its own characters. Detector text.bidi-override reports UNSUPPORTED_FEATURE. An override on an ordinary text or tspan is supported (row text.bidi)."
+
+[[feature]]
+id = "text.text-path"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_layout.py::test_text_on_a_straight_path_is_a_text_on_that_line",
+  "tests/features/test_text_layout.py::test_text_up_a_sloping_path_is_rotated_about_its_start",
+  "tests/features/test_text_layout.py::test_offsets_anchors_and_directions_on_straight_paths",
+  "tests/features/test_text_layout.py::test_runs_styling_and_a_transformed_path",
+  "tests/features/test_text_layout.py::test_text_on_a_path_is_ordinary_text_and_raises_no_warning",
+  "tests/features/test_text_layout.py::test_the_output_is_schema_valid",
+  "tests/features/test_text_on_path.py::test_dx_dy_and_x_of_the_text_move_a_text_on_a_line",
+  "tests/features/test_text_on_path.py::test_the_offsets_keep_the_anchor_and_follow_a_transform",
+  "tests/features/test_text_on_path.py::test_offsets_on_the_textpath_itself_are_ignored_and_those_of_a_tspan_inside_count",
+  "tests/features/test_text_on_path.py::test_side_right_runs_from_the_end_of_the_path_upside_down",
+  "tests/features/test_text_on_path.py::test_side_right_with_an_offset_and_an_anchor",
+  "tests/features/test_text_on_path.py::test_characters_off_the_path_are_left_out_and_reported",
+  "tests/features/test_text_on_path.py::test_the_path_is_taken_in_the_user_space_of_the_text",
+  "tests/features/test_text_on_path.py::test_the_new_forms_are_schema_valid",
+]
+note = "A text on a STRAIGHT path (textPath with href / xlink:href to a path made of collinear line segments, or with the path attribute) is an ordinary editable text frame on that line: at the point startOffset names (a length or a percentage of the path), rotated to the path's direction, aligned by the text-anchor of the textPath or the text; tspans, styling and a transform on the path are kept. Chromium: 'Straight' centred on the middle of M10 100 L200 100, 'Up hill' starting 20 px along a 45 degree path with every glyph turned by -45 degrees (probes 'text on a straight path', 'text up a straight path'); anchor point asserted to 0.1 px, rotation to 0.01 degrees. svg2ooxml produced a WordArt frame at the slide's origin. Curved paths: row text.text-path-curved. Review round 1, all as Chromium lays it out (probes 'textPath: ...'): (T4) dx and x of the <text> move the text along the path and its dy lifts it off the path at right angles (dy=-10 on a horizontal path: baseline 90 instead of 100; y is ignored, and so are x / y / dx / dy on the textPath itself); a dx on a tspan inside is spacing in front of it and its dy a baseline shift of what follows. (T5) side=\"right\" runs the text along the reversed path: from the path's end, turned by 180 degrees. (T6) A character whose midpoint is not on the path - in front of its start or past its end - is NOT DRAWN by a browser and is left out of the slide too, but never silently: warning text_clipped and stats[\"text_clipped\"] = the number of characters left out ('The quick brown fox jumps over' on a 100 px path: 'The quick b' drawn, 16 reported); the remaining characters start exactly where Chromium starts them. The referenced path counts with its own transform but without its ancestors' (it used to be moved twice inside a transformed group)."
+
+
+[[feature]]
+id = "text.text-path-curved"
+group = "text"
+status = "approximate"
+tests = [
+  "tests/features/test_text_layout.py::test_text_on_an_arc_is_cut_into_straight_pieces_along_the_arc",
+  "tests/features/test_text_layout.py::test_no_piece_leaves_the_curve_by_more_than_the_tolerance",
+  "tests/features/test_text_layout.py::test_offset_and_anchor_on_a_curve",
+  "tests/features/test_text_layout.py::test_pieces_keep_runs_styling_and_other_curves",
+  "tests/features/test_text_layout.py::test_text_on_a_path_is_ordinary_text_and_raises_no_warning",
+  "tests/features/test_text_on_path.py::test_dy_on_a_curve_is_at_right_angles_to_it_and_dx_runs_along_it",
+  "tests/features/test_text_on_path.py::test_side_right_on_an_arc_and_side_left",
+  "tests/features/test_text_on_path.py::test_clipping_on_a_curve_under_a_transform_and_no_warning_when_everything_fits",
+  "tests/features/test_text_on_path.py::test_a_label_on_a_gentle_arc_is_cut_between_its_words_and_keeps_its_spaces",
+  "tests/features/test_text_on_path.py::test_pieces_are_whole_words_wherever_the_words_fit_their_chord",
+  "tests/features/test_text_on_path.py::test_a_word_too_long_for_one_chord_is_cut_between_grapheme_clusters",
+  "tests/features/test_text_bounds.py::test_the_stated_bound_holds_over_the_whole_probe_set",
+  "tests/features/test_text_bounds.py::test_the_probe_set_is_the_stated_one",
+]
+note = "On a path that is not straight (arcs, quadratic and cubic curves, polylines with corners) a browser gives every glyph its own position and rotation; an editable DrawingML text has one straight baseline. The text is cut into pieces, each an ordinary editable text frame rotated to the path. The baseline of a piece is the chord of the path under it moved half way into the rise of the path over that chord, so the path leaves the baseline by at most 0.08 em on either side (a rise of up to 0.16 em over the chord; asserted for circles of radius 20 to 300). CUTTING (review round 1, T10): between words wherever whole words fit one baseline; a single word that does not fit is cut between grapheme clusters into the fewest parts of about equal length. The space between two pieces is always kept in the stored text, at the end of the piece in front of it ('Text along an arc' on a radius-140 arc at 20 px: 'Text ' + 'along ' + 'an arc', three frames; it was Text|alon|g an|arc with the spaces lost). Frames per label 'text on a curve stays in words', before -> now: radius 60: 9->7 (12 px), 9->6 (20 px), 8->5 (36 px; the last two are also clipped at the path's end as in Chromium); radius 140: 5->4, 7->6, 9->7; radius 400: 3->3, 4->3, 6->4. Corpus (dev_unofficial banana3 image13, 'BERKHAMSTED HERITAGE WALK' at 4.2 px on a radius-35 arc, two labels): 9 frames each before (BER|KH|AM|STE|D H|ERI|TAG|E W|ALK), 7 now (BERK|HAM|STED |HERI|TAGE |WA|LK); whole words cannot fit there (BERKHAMSTED rises 1.1 em over its chord). startOffset (user units or per cent), text-anchor along the path, x / dx / dy of the text, side=\"right\", tspans with styling, and the clipping of characters off the path (warning text_clipped) work as on straight paths (row text.text-path). APPROXIMATE, MEASURED BOUND (review round 1, T12; tests/features/text_bounds.py against Chromium: 4 labels with kerned pairs on a half circle of radius 7 em, 12 / 20 / 36 px; asserted by test_text_bounds): the start of a piece is off from where Chromium starts that character by at most 0.50 em for Arial / Times New Roman / Courier New (worst: AVATAR WAVE in Times New Roman, 17.2 px at 36 px; Courier New 0.07 em, a label without kerned pairs 0.03 em in Arial) and by at most 0.88 em for faces without a table (Verdana, not installed on the measuring machine and drawn by Chromium in its default serif face: Tea Table To Wave, 30.7 px at 36 px; DejaVu Sans 0.49, Noto Sans CJK SC 0.58 em). The error is the 0.08 em of the baseline plus the kerning (or advance difference) accumulated from the anchor: positions along the path come from the tabulated plain advances of svgpptx.text_metrics. It shows as uneven gaps between the pieces, not as wrong characters. Glyphs inside a piece share the piece's rotation where a browser turns each by a few degrees more. The text is editable piece by piece, not as one string. svg2ooxml alone puts the text in a WordArt frame at the slide's origin."
+
+[[feature]]
+id = "text.tref"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_unsupported.py::test_tref_is_reported_and_draws_nothing",
+  "tests/features/test_text_unsupported.py::test_a_document_without_tref_is_not_reported",
+]
+note = "tref draws nothing (as in Chromium, which no longer supports it) although SVG 1.1 would repeat the referenced text; detector text.tref reports UNSUPPORTED_FEATURE."
+
+[[feature]]
+id = "text.alt-glyph"
+group = "text"
+status = "approximate"
+tests = [
+  "tests/features/test_text_runs.py::test_alt_glyph_content_is_drawn_as_an_ordinary_run",
+  "tests/features/test_text_runs.py::test_a_text_made_only_of_an_alt_glyph_keeps_its_characters",
+]
+note = "The characters inside altGlyph are drawn as an ordinary run of the surrounding text at the surrounding size; the alternate glyph (glyphRef, altGlyphDef) is never substituted. Chromium drops the element and its characters; the converter keeps them (the SVG 1.1 fallback)."
+
+[[feature]]
+id = "text.svg-fonts"
+group = "text"
+status = "unsupported"
+tests = [
+  "tests/features/test_text_unsupported.py::test_an_svg_font_is_reported_and_the_text_keeps_its_characters_and_family_name",
+  "tests/features/test_text_unsupported.py::test_a_font_face_without_svg_font_elements_is_not_reported",
+]
+note = "SVG fonts (font, font-face, glyph, missing-glyph, hkern, vkern) are not used: the text keeps its characters and the family name as a:latin (the glyph outlines are dropped, as in Chromium); detector text.svg-fonts reports UNSUPPORTED_FEATURE."
+
+[[feature]]
+id = "text.whitespace-collapse"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_space.py::test_default_white_space_collapses_as_in_a_browser",
+  "tests/features/test_text_space.py::test_default_white_space_is_collapsed_and_trimmed",
+  "tests/features/test_text_space.py::test_the_runs_keep_their_own_spaces_and_styling",
+  "tests/features/test_text_space.py::test_nested_tspans_keep_the_space_after_the_inner_one_with_each_size",
+  "tests/features/test_text_space.py::test_spaces_do_not_move_the_alignment_point",
+  "tests/features/test_text_space.py::test_white_space_under_a_transform_and_in_stacked_lines",
+  "tests/features/test_text_space.py::test_title_and_desc_inside_text_are_not_drawn",
+  "tests/features/test_text_space.py::test_white_space_only_texts_draw_nothing",
+  "tests/features/test_text_space.py::test_the_cases_are_all_used",
+  "tests/test_text.py::test_space_after_an_inline_span_survives_indented_source",
+  "tests/test_units.py::test_whitespace_is_collapsed_and_trimmed_like_svg_renders_it",
+]
+note = "White space is processed over the whole text as one run of characters, as Chromium does (svgpptx.text_space): tabs and line breaks are spaces, a space after another collapsible space is dropped also across tspan boundaries and nesting levels ('Pre <tspan>mid <tspan>inner</tspan> back</tspan> post' keeps every space), none is kept at the start or end of the text; each run keeps its own spaces and styling. The result is final: every space is handed to svg2ooxml as a stand-in character and restored in the slide, so the converter's own collapsing (which dropped the space after an inline tspan in indented source) no longer applies. Chromium's getNumberOfChars reproduces the length of every expected string (tests/features/chromium_text_probes.py, WHITE_SPACE). title/desc inside a text are not text. Known deviation: in a text of stacked lines the space a browser keeps at the end of a line (half a space wide for a centred line, 0.14 em at most) is trimmed."
+
+[[feature]]
+id = "text.xml-space-preserve"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_space.py::test_xml_space_preserve_keeps_every_space_on_one_line",
+  "tests/features/test_text_space.py::test_protected_spaces_leave_valid_drawingml_without_attributes_on_a_t",
+  "tests/test_units.py::test_preserved_whitespace_is_left_alone",
+]
+note = "xml:space=preserve on the text or a tspan keeps leading, trailing and repeated spaces; tabs and line breaks become one space each (no second line: SVG text never wraps); xml:space=default on a tspan collapses again inside a preserved text and the other way round; a preserved leading or trailing space takes part in the anchor (frame width counts it). As in Chromium (reference; SVG 1.1 lets xml:space inherit) the attribute counts only on the text and its tspans, not on an ancestor group. Chromium's getNumberOfChars reproduces every expected string length (chromium_text_probes.WHITE_SPACE)."
+
+[[feature]]
+id = "text.run-leading-space"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_schema_conformance.py::test_text_run_with_leading_space_validates_against_ecma376",
+  "tests/features/test_schema_conformance.py::test_text_run_with_leading_space_keeps_its_space_and_has_no_attributes",
+]
+note = "A run that starts with a space (a tspan after plain text): the space stays in the a:t text, a:t carries no attribute, the package validates against ECMA-376."
+
+[[feature]]
+id = "text.white-space-css"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_space.py::test_css_white_space_decides_before_xml_space",
+]
+note = "The CSS white-space property (style attribute or style sheet; as a plain attribute it is ignored, as in Chromium): pre, pre-wrap and break-spaces keep every space (a line break is one space), normal, nowrap and pre-line collapse; a declaration outranks xml:space on the same element; a tspan can switch back; a value on an ancestor group does not reach the text (Chromium sets white-space on every text element). Expected strings verified against Chromium's getNumberOfChars (chromium_text_probes.WHITE_SPACE)."
+
+[[feature]]
+id = "text.line-height"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_position.py::test_line_height_has_no_effect_on_separately_positioned_lines",
+]
+note = "line-height has no effect on lines positioned by tspan x/dy in SVG 1.1 and in Chromium: the frames stay at the dy positions (50 and 74) whatever the line-height."
+
+[[feature]]
+id = "text.inline-size"
+group = "text"
+status = "approximate"
+tests = [
+  "tests/features/test_text_position.py::test_inline_size_is_ignored_like_the_reference_and_the_text_stays_one_line",
+]
+note = "SVG 2 inline-size is ignored by Chromium (the reference draws one unwrapped line) and by the converter: one frame, wrap=\"none\", one line, same x and baseline; the wrapped layout the spec asks for is not produced (error against the spec: no wrapping; against the reference: none). shape-inside is not handled either."
+
+[[feature]]
+id = "text.text-transform"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_style.py::test_text_transform_rewrites_the_characters",
+  "tests/features/test_text_style.py::test_text_transform_on_runs_and_across_them",
+  "tests/features/test_text_style.py::test_text_transform_as_an_attribute_is_ignored_as_in_chromium",
+  "tests/features/test_text_style.py::test_a_transformed_centred_text_stays_centred",
+  "tests/features/test_text_run_fixes.py::test_uppercase_is_a_run_property_and_the_characters_stay",
+  "tests/features/test_text_run_fixes.py::test_uppercase_inherited_and_switched_off_on_a_tspan",
+  "tests/features/test_text_run_fixes.py::test_lowercase_and_capitalize_rewrite_the_characters",
+  "tests/features/test_text_run_fixes.py::test_turkish_is_handled_by_language",
+  "tests/features/test_text_run_fixes.py::test_capitals_and_complex_script_faces_are_schema_valid",
+]
+note = "text-transform (CSS only: style or style sheet, on the text, a tspan or a group; ignored as an attribute, as in Chromium: chromium_paint_probes 'the attribute text-transform does nothing'). uppercase is a run property: a:rPr cap=\"all\" on exactly the runs it applies to, and the stored characters stay as the author typed them (\"Straße\" is stored \"Straße\" and shown in capitals; before review round 1 the characters were rewritten to STRASSE). lowercase and capitalize have NO DrawingML counterpart (cap is none / small / all), so these two rewrite the stored characters before conversion: lowercase with full Unicode case mapping, capitalize = the first letter of every word, a word being letters, digits, underscore and apostrophe (world-foo -> World-Foo, bar_baz -> Bar_baz, 3rd and o'neil -> 3rd, O'neil), continued across run boundaries; Chromium lays the transformed text out exactly like the rewritten characters (chromium_text_probes.TRANSFORMS, character ends within 0.05 px). Language: a run in capitals carries lang from xml:lang / lang (its own or an ancestor's) so the application capitalises by that language (Turkish i -> İ); the rewriting forms follow Turkish and Azerbaijani here (lowercase I -> ı, İ -> i; capitalize i -> İ). Differences: the frame width is estimated from the stored characters (ß counts one character although capitals show SS); how PowerPoint capitalises ß, ligatures and Turkish i under cap=\"all\" is not verified here."
+
+[[feature]]
+id = "text.fill-and-stroke"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_style.py::test_outlined_text_has_no_fill",
+  "tests/features/test_text_style.py::test_a_filled_run_inside_an_outlined_text_and_the_reverse",
+  "tests/features/test_text_style.py::test_a_text_without_fill_and_stroke_is_not_drawn_black",
+  "tests/features/test_text_style.py::test_fill_current_color",
+  "tests/features/test_text_style.py::test_current_color_on_a_run_and_as_a_stroke",
+  "tests/features/test_text_style.py::test_a_fill_with_an_alpha_channel",
+  "tests/features/test_text_style.py::test_a_hidden_text_is_not_drawn",
+  "tests/features/test_text_style.py::test_visible_inside_hidden_is_drawn",
+  "tests/features/test_text_style.py::test_a_hidden_run_keeps_its_room_and_a_run_that_is_not_displayed_takes_none",
+  "tests/features/test_text_style.py::test_the_anchor_that_applies_to_the_first_character",
+  "tests/features/test_text_style.py::test_oblique_is_italic",
+  "tests/features/test_text_paint.py::test_solid_fill_colours",
+  "tests/features/test_text_paint.py::test_fill_from_style_style_sheet_group_and_tspan_override",
+  "tests/features/test_text_paint.py::test_fill_opacity_and_opacity_become_alpha",
+  "tests/features/test_text_paint.py::test_gradient_fill_is_a_native_text_gradient",
+  "tests/features/test_text_paint.py::test_stroke_becomes_a_run_outline_with_width_colour_and_opacity",
+  "tests/features/test_text_paint.py::test_stroke_none_on_a_tspan_removes_the_outline_of_that_run",
+  "tests/features/test_text_paint_fixes.py::test_opacity_on_a_tspan_is_the_alpha_of_its_run",
+  "tests/features/test_text_paint_fixes.py::test_opacity_multiplies_down_the_tree_and_with_fill_opacity",
+  "tests/features/test_text_paint_fixes.py::test_opacity_of_the_text_is_not_applied_twice",
+  "tests/features/test_text_paint_fixes.py::test_opacity_reaches_the_outline_and_every_gradient_stop",
+  "tests/features/test_text_paint_fixes.py::test_a_fully_opaque_text_gets_no_alpha",
+  "tests/features/test_text_paint_fixes.py::test_the_new_run_properties_are_schema_valid",
+  "tests/features/test_text_paint_fixes.py::test_frames_of_these_texts_stay_single",
+]
+note = "The fill of a text is the a:solidFill of its runs (named, hex, rgb(), hsl() colours; from style, style sheet, group; a tspan overrides), fill-opacity and opacity are its alpha, a gradient is a native text gradient, a stroke is the run outline a:ln (width, colour, opacity; stroke=none on a tspan removes it). fill=none (also transparent, also inherited or on one tspan) is a:noFill: an outlined text shows only its outline, a text with neither fill nor stroke stays as invisible editable text instead of turning black. currentColor (fill or stroke) is the computed color of the element itself, inherited as the keyword (a text with its own color inside a currentColor group uses its own). A colour with an alpha channel (rgba(), hsla(), #rrggbbaa, rgb(r g b / a)) becomes the opaque colour and an alpha, multiplied with fill-opacity. Hidden text: visibility=hidden / collapse or display=none (attribute, style, style sheet, on a group) draws no frame; a hidden tspan inside a visible text keeps its room as an unfilled, unoutlined run, a tspan with display=none takes none; visible inside a hidden group is drawn. opacity (attribute, style, style sheet, number or percentage) is not inherited but multiplies: each run gets a:alpha = the product of the opacity of its own tspan, of the text and of every ancestor group, times its fill-opacity (the outline: times stroke-opacity; a gradient: every stop times its stop-opacity). Chromium paints opacity 0.5 on a tspan inside a text with 0.5 at 25 % and group 0.5 x fill-opacity 0.5 x tspan 0.5 at 12.5 % (chromium_paint_probes.PAINT_PROBES). svg2ooxml wrote the text's own opacity only (not a tspan's, not a group's); the product replaces its alpha, so nothing is applied twice. Difference: overlapping glyphs of one element are blended per run, not as one group (invisible unless letters overlap)."
+
+[[feature]]
+id = "text.characters-alphabetic"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_space.py::test_no_break_and_other_unicode_spaces_are_characters",
+  "tests/features/test_text_space.py::test_a_zero_width_space_and_a_soft_hyphen_are_kept",
+  "tests/features/test_text_space.py::test_the_reserved_noncharacters_of_the_converter_survive_in_user_text",
+  "tests/features/test_text_alphabetic.py::test_alphabetic_scripts_and_punctuation_reach_the_slide",
+  "tests/features/test_text_alphabetic.py::test_xml_escapes_and_cdata_and_character_references",
+  "tests/features/test_text_alphabetic.py::test_a_string_starting_with_a_byte_order_mark_converts_with_all_its_text",
+  "tests/features/test_text_alphabetic.py::test_a_file_starting_with_a_byte_order_mark_converts_too",
+  "tests/features/test_text_alphabetic.py::test_a_byte_order_mark_inside_a_text_is_zero_width_and_dropped",
+  "tests/features/test_text_alphabetic.py::test_empty_and_whitespace_only_texts_draw_nothing_and_the_rest_is_kept",
+  "tests/features/test_text_alphabetic.py::test_a_drawing_of_one_empty_text_is_nothing_to_draw",
+  "tests/features/test_text_alphabetic.py::test_a_two_thousand_word_line_keeps_every_character_in_one_box",
+]
+note = "ASCII, Latin-1, Latin Extended, Greek, Cyrillic and general punctuation reach a:t unchanged, also via the XML entities, numeric references and CDATA; U+00A0 NO-BREAK SPACE, U+2003, U+2009, U+3000 and the other Unicode spaces are kept one by one (they are characters, not collapsible white space; svg2ooxml merged them, so they travel as stand-ins: svgpptx.text_marks); zero-width space and soft hyphen are kept; a byte order mark at the start of a string or file is accepted and one inside a text is dropped (zero width); empty and white-space-only texts draw nothing; a 2000-word line stays one frame."
+
+[[feature]]
+id = "text.cjk"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_cjk.py::test_cjk_characters_and_fullwidth_punctuation_are_kept",
+  "tests/features/test_text_cjk.py::test_a_centred_cjk_text_is_centred",
+  "tests/features/test_text_cjk.py::test_the_east_asian_face_named_by_the_svg_is_used",
+  "tests/features/test_text_cjk.py::test_default_east_asian_face_by_script_and_kind_of_family",
+  "tests/features/test_text_cjk.py::test_without_any_font_family_the_default_is_the_serif_face_as_in_a_browser",
+  "tests/features/test_text_cjk.py::test_the_family_is_found_wherever_it_is_set",
+  "tests/features/test_text_cjk.py::test_only_the_runs_with_east_asian_characters_get_the_face",
+  "tests/features/test_text_cjk.py::test_the_alignment_point_stays_on_x_when_the_face_is_written",
+  "tests/features/test_text_cjk.py::test_a_latin_text_is_untouched",
+  "tests/features/test_text_cjk.py::test_stacked_cjk_lines_each_name_the_face",
+  "tests/features/test_text_cjk.py::test_fullwidth_punctuation_alone_counts_as_east_asian",
+  "tests/features/test_text_cjk.py::test_runs_with_an_east_asian_face_are_valid_drawingml",
+]
+note = "Chinese, Japanese, Korean and full-width punctuation, alone or mixed with Latin and digits in one run, reach a:t unchanged in one frame (left edge x, top y - 0.8 em, centring and end alignment keep their point on x). Every run with an East Asian character names an a:ea typeface beside the a:latin svg2ooxml writes (PowerPoint draws Latin characters with a:latin and East Asian ones with a:ea, so a mixed run needs both): the first East Asian face of the computed font-family list (a known name such as SimSun, Microsoft YaHei, Noto Sans SC, Source Han ..., or a name written in East Asian characters), else a default by script and kind of the list (Han: serif SimSun, sans-serif Microsoft YaHei, monospace SimHei, cursive KaiTi; kana: Yu Mincho / Yu Gothic; Hangul: Batang / Malgun Gothic; no font-family at all counts as serif, as in a browser): svgpptx.text_fonts. Runs without such characters get no a:ea. The family is read from attribute, style, style sheet, an ancestor group or the tspan itself. Chromium picks its fallback face from the fonts installed on the machine, so the face drawn is not compared; which face PowerPoint finally shows depends on the fonts installed there. The frame width is the converter's estimate of 0.6 em per character, narrower than full-width glyphs (harmless: wrap is none and the alignment point is kept). Stat east_asian_runs."
+
+[[feature]]
+id = "text.symbols"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_chars.py::test_symbols_reach_the_slide_unchanged",
+  "tests/features/test_text_chars.py::test_astral_plane_symbols_are_single_code_points_not_surrogate_halves",
+  "tests/features/test_text_chars.py::test_symbols_keep_their_place_between_ordinary_words_and_tspans",
+  "tests/features/test_text_chars.py::test_symbols_in_a_centred_text_keep_the_anchor",
+]
+note = "Arrows, mathematical operators, super/subscript characters, enclosed alphanumerics, box drawing, dingbats, mathematical alphanumerics outside the BMP, general punctuation: every code point reaches a:t unchanged in one run, between ordinary words and tspans, in a centred text. No typeface is named for them (PowerPoint's fallback applies; glyph availability is not verified)."
+
+[[feature]]
+id = "text.emoji"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_chars.py::test_emoji_reach_the_slide_with_their_joiners_and_selectors",
+  "tests/features/test_text_chars.py::test_emoji_between_ascii_words_stay_in_order",
+]
+note = "Emoji (single, pairs, skin-tone modifier, ZWJ family sequence, flags, variation selectors, keycap) reach a:t with every joiner and selector, in order and in one run. Which font PowerPoint draws them with is not verified."
+
+[[feature]]
+id = "text.combining"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_chars.py::test_combining_marks_stay_directly_behind_their_base_character",
+  "tests/features/test_text_chars.py::test_no_unicode_normalisation_is_applied",
+  "tests/features/test_text_chars.py::test_a_combining_mark_in_the_next_tspan_follows_its_base_in_order",
+  "tests/features/test_text_chars.py::test_each_text_keeps_its_own_characters_when_several_are_drawn",
+  "tests/features/test_text_chunk_rules.py::test_grapheme_clusters",
+  "tests/features/test_text_chunk_rules.py::test_a_cluster_is_never_split_by_a_position_list",
+  "tests/features/test_text_chunk_rules.py::test_an_anchored_cluster",
+  "tests/features/test_text_chunk_rules.py::test_the_offsets_of_an_accent_move_the_next_letter",
+]
+note = "Combining marks (single, stacked, on Greek and math letters, Devanagari virama) stay directly behind their base character in the same a:t; precomposed and decomposed forms are kept as written (no normalisation), also across a tspan boundary. Grapheme clusters (svgpptx.text_graphemes, UAX #29 extended clusters from general categories: base + combining marks, variation selectors, emoji modifiers and zero-width-joiner sequences, regional-indicator pairs, Hangul jamo syllables, surrogate pairs) are never split by a list of x / y / dx / dy, by textLength or by a curved path: the cluster sits on the position of its first code point, the x / y of its other code points are skipped and their dx / dy are added to the next cluster, exactly as Chromium does for accents, variation selectors and Thai marks (x=\"20 60 100\" on e + U+0301 + ab: the accented e at 20, ab at 100 - there used to be a frame holding the lone accent at 60). Deviation, on purpose: the Chromium build used as reference has no colour-emoji or jamo-composing font and therefore positions the parts of a family emoji, a flag, a skin-toned emoji and a jamo syllable one by one; the converter keeps each of these in ONE frame at the first part's position, because a frame holding a lone joiner or medial vowel cannot be edited. Indic conjuncts are not joined (as in Chromium)."
+
+[[feature]]
+id = "text.private-use"
+group = "text"
+status = "supported"
+tests = [
+  "tests/features/test_text_alphabetic.py::test_private_use_characters_are_ordinary_characters",
+  "tests/features/test_text_alphabetic.py::test_private_use_characters_in_tspans_and_beside_real_script_runs",
+  "tests/features/test_text_alphabetic.py::test_the_converters_own_marks_in_the_source_are_ordinary_characters_too",
+  "tests/features/test_text_alphabetic.py::test_other_private_use_characters_are_kept",
+]
+note = "No character is reserved: private-use characters (U+E000, U+E001, U+E123, U+F0B7, U+F8FF, plane 15), alone, between other characters, in tspans and beside real sub/superscript runs come out unchanged as ordinary runs; so do the noncharacters U+FDD0..U+FDD2 the converter itself uses to carry run boundaries through svg2ooxml (they are escaped in the source text, svgpptx.text_marks). A U+FEFF byte order mark at the start of the string or file is accepted and one inside a text is dropped (zero width). Before, U+E000 / U+E001 were the converter's sub/superscript marks and vanished from the user's text."
+
+[[feature]]
+id = "bitmaps.format-png"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "PNG data URIs."
+
+[[feature]]
+id = "bitmaps.format-jpeg"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "JPEG data URIs."
+
+[[feature]]
+id = "bitmaps.format-gif"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "GIF data URIs (first frame)."
+
+[[feature]]
+id = "bitmaps.format-other"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "WebP, BMP, TIFF, AVIF data URIs (formats PowerPoint may not read)."
+
+[[feature]]
+id = "bitmaps.format-svg"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "data:image/svg+xml: an SVG drawn as an image."
+
+[[feature]]
+id = "bitmaps.transparency"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "The alpha channel of an embedded PNG is kept."
+
+[[feature]]
+id = "bitmaps.placement"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "image x, y, width, height (SVG 2: missing width/height mean the intrinsic size)."
+
+[[feature]]
+id = "bitmaps.par-meet"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "preserveAspectRatio meet with every alignment (default xMidYMid meet)."
+
+[[feature]]
+id = "bitmaps.par-slice"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "preserveAspectRatio slice: the bitmap is cropped to the box."
+
+[[feature]]
+id = "bitmaps.par-none"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "preserveAspectRatio none: the bitmap is stretched to the box."
+
+[[feature]]
+id = "bitmaps.clip"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "clip-path with a rectangle on an image crops the bitmap."
+
+[[feature]]
+id = "bitmaps.clip-other"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "Non-rectangular clip paths on an image."
+
+[[feature]]
+id = "bitmaps.transform-affine"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "translate, scale (incl. mirroring) and rotate on an image."
+
+[[feature]]
+id = "bitmaps.transform-skew"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "skew on an image (baked into the bitmap with transparent corners)."
+
+[[feature]]
+id = "bitmaps.via-use"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "An image placed through use."
+
+[[feature]]
+id = "bitmaps.resample"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "Oversized bitmaps are resampled to their display size."
+
+[[feature]]
+id = "bitmaps.opacity"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "opacity on an image."
+
+[[feature]]
+id = "bitmaps.image-rendering"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "image-rendering (pixelated / optimizeSpeed) on scaled-up bitmaps."
+
+[[feature]]
+id = "bitmaps.external-href"
+group = "bitmaps"
+status = "pending"
+tests = []
+note = "href to a file or URL instead of embedded data: dropped with a warning (never read)."
+
+[[feature]]
+id = "bitmaps.corrupt-data"
+group = "bitmaps"
+status = "supported"
+tests = [
+  "tests/features/test_bitmaps_corrupt.py::test_corrupt_bitmap_at_natural_size_is_dropped",
+  "tests/features/test_bitmaps_corrupt.py::test_corrupt_bitmap_that_needs_a_crop_is_dropped",
+  "tests/features/test_bitmaps_corrupt.py::test_corrupt_bitmap_in_a_scaled_group_is_dropped",
+  "tests/features/test_bitmaps_corrupt.py::test_corrupt_bitmap_placed_through_use_is_dropped",
+  "tests/features/test_bitmaps_corrupt.py::test_every_corrupt_bitmap_of_a_document_is_counted_and_dropped",
+  "tests/features/test_bitmaps_corrupt.py::test_readable_bitmap_with_a_wrong_mime_type_is_still_drawn",
+  "tests/features/test_bitmaps_corrupt.py::test_valid_bitmap_in_any_data_uri_form_is_drawn",
+  "tests/features/test_bitmaps_corrupt.py::test_corrupt_bitmap_in_any_data_uri_form_is_dropped",
+  "tests/features/test_bitmaps_corrupt.py::test_bitmap_over_pillows_pixel_limit_is_dropped_not_a_failure",
+  "tests/features/test_bitmaps_corrupt.py::test_bitmap_in_pillows_warning_band_is_drawn",
+  "tests/features/test_bitmaps_corrupt.py::test_no_decompression_bomb_warning_escapes_in_the_warning_band",
+  "tests/features/test_bitmaps_corrupt.py::test_valid_bitmap_with_percent_encoded_base64_is_drawn",
+  "tests/features/test_bitmaps_corrupt.py::test_corrupt_bitmap_with_percent_encoded_base64_is_dropped",
+  "tests/features/test_bitmaps_corrupt.py::test_svg_picture_in_a_data_uri_is_left_alone",
+  "tests/test_bitmaps.py::test_unreadable_embedded_bitmap_is_reported_as_a_warning",
+]
+note = "Embedded data that does not decode (truncated, not an image, bad base64, wrong MIME, over Pillow's hard pixel limit), in any data: URI spelling (blanks, parameters, case, percent-encoded, percent-encoded base64, whitespace in the payload): dropped, nothing drawn, UNREADABLE_BITMAPS warning and images_unreadable count, rest of the drawing kept; decodable ones in those spellings are drawn, including bitmaps in Pillow's warning band (decoded as usual, warning suppressed); image/svg+xml data URIs are left alone."
+
+# ======== structure: 结构 ========
+
+[[feature]]
+id = "structure.group"
+group = "structure"
+status = "pending"
+tests = []
+note = "g: presentation attributes inherited by the children; groups as DrawingML groups or flattened."
+
+[[feature]]
+id = "structure.use"
+group = "structure"
+status = "pending"
+tests = []
+note = "use of shapes and groups by id with x/y (and width/height for symbol/svg)."
+
+[[feature]]
+id = "structure.plain-href"
+group = "structure"
+status = "pending"
+tests = []
+note = "SVG 2 href without the xlink namespace (use, image, gradients, pattern, textPath, a)."
+
+[[feature]]
+id = "structure.symbol"
+group = "structure"
+status = "pending"
+tests = []
+note = "symbol with viewBox and preserveAspectRatio, instantiated by use."
+
+[[feature]]
+id = "structure.defs"
+group = "structure"
+status = "pending"
+tests = []
+note = "Content of defs is not drawn by itself."
+
+[[feature]]
+id = "structure.switch"
+group = "structure"
+status = "pending"
+tests = []
+note = "switch with requiredFeatures, requiredExtensions, systemLanguage."
+
+[[feature]]
+id = "structure.a"
+group = "structure"
+status = "pending"
+tests = []
+note = "Links: the content of a is drawn (the link kept or dropped)."
+
+[[feature]]
+id = "structure.nested-svg"
+group = "structure"
+status = "pending"
+tests = []
+note = "Nested svg with x, y, width, height, viewBox (clips to its viewport)."
+
+[[feature]]
+id = "structure.references"
+group = "structure"
+status = "pending"
+tests = []
+note = "References by id (url(#id), href=#id): forward references, missing targets, circular use."
+
+[[feature]]
+id = "structure.external-references"
+group = "structure"
+status = "pending"
+tests = []
+note = "use or other href to another file: not fetched."
+
+[[feature]]
+id = "structure.core-attributes"
+group = "structure"
+status = "pending"
+tests = []
+note = "id, xml:base, xml:lang, lang, tabindex: no drawing effect."
+
+# ======== clip_mask: 裁剪与蒙版 ========
+
+[[feature]]
+id = "clip_mask.clip-path"
+group = "clip_mask"
+status = "pending"
+tests = []
+note = "clipPath with one rectangle on shapes and groups."
+
+[[feature]]
+id = "clip_mask.clip-path-complex"
+group = "clip_mask"
+status = "pending"
+tests = []
+note = "clipPath with paths, text, several children, transforms, or a clip-path of its own."
+
+[[feature]]
+id = "clip_mask.clip-path-units"
+group = "clip_mask"
+status = "pending"
+tests = []
+note = "clipPathUnits=objectBoundingBox."
+
+[[feature]]
+id = "clip_mask.clip-rule"
+group = "clip_mask"
+status = "pending"
+tests = []
+note = "clip-rule nonzero / evenodd."
+
+[[feature]]
+id = "clip_mask.mask"
+group = "clip_mask"
+status = "pending"
+tests = []
+note = "mask: maskUnits, maskContentUnits, luminance masking."
+
+[[feature]]
+id = "clip_mask.mask-type"
+group = "clip_mask"
+status = "pending"
+tests = []
+note = "SVG 2 / CSS mask-type alpha."
+
+[[feature]]
+id = "clip_mask.overflow"
+group = "clip_mask"
+status = "pending"
+tests = []
+note = "overflow and the CSS clip property on svg, symbol, pattern and marker viewports."
+
+[[feature]]
+id = "clip_mask.css-clip-shapes"
+group = "clip_mask"
+status = "pending"
+tests = []
+note = "CSS clip-path basic shapes: inset(), circle(), ellipse(), polygon()."
+
+# ======== filters: 滤镜 ========
+
+[[feature]]
+id = "filters.region"
+group = "filters"
+status = "pending"
+tests = []
+note = "The filter element and property: x, y, width, height, filterUnits, primitiveUnits, filterRes; the primitive graph (in, in2, result); a filter on a group."
+
+[[feature]]
+id = "filters.shadow-idiom"
+group = "filters"
+status = "pending"
+tests = []
+note = "The common drop-shadow idiom (feGaussianBlur + feOffset + feFlood/feComposite + feMerge)."
+
+[[feature]]
+id = "filters.feBlend"
+group = "filters"
+status = "pending"
+tests = []
+note = "feBlend modes."
+
+[[feature]]
+id = "filters.feColorMatrix"
+group = "filters"
+status = "pending"
+tests = []
+note = "feColorMatrix matrix, saturate, hueRotate, luminanceToAlpha."
+
+[[feature]]
+id = "filters.feComponentTransfer"
+group = "filters"
+status = "pending"
+tests = []
+note = "feComponentTransfer with feFuncR/G/B/A."
+
+[[feature]]
+id = "filters.feComposite"
+group = "filters"
+status = "pending"
+tests = []
+note = "feComposite operators incl. arithmetic."
+
+[[feature]]
+id = "filters.feConvolveMatrix"
+group = "filters"
+status = "pending"
+tests = []
+note = "feConvolveMatrix."
+
+[[feature]]
+id = "filters.feDiffuseLighting"
+group = "filters"
+status = "pending"
+tests = []
+note = "feDiffuseLighting."
+
+[[feature]]
+id = "filters.feDisplacementMap"
+group = "filters"
+status = "pending"
+tests = []
+note = "feDisplacementMap."
+
+[[feature]]
+id = "filters.feDropShadow"
+group = "filters"
+status = "pending"
+tests = []
+note = "feDropShadow (Filter Effects 1 / SVG 2)."
+
+[[feature]]
+id = "filters.feFlood"
+group = "filters"
+status = "pending"
+tests = []
+note = "feFlood with flood-color, flood-opacity."
+
+[[feature]]
+id = "filters.feGaussianBlur"
+group = "filters"
+status = "pending"
+tests = []
+note = "feGaussianBlur."
+
+[[feature]]
+id = "filters.feImage"
+group = "filters"
+status = "pending"
+tests = []
+note = "feImage."
+
+[[feature]]
+id = "filters.feMerge"
+group = "filters"
+status = "pending"
+tests = []
+note = "feMerge with feMergeNode."
+
+[[feature]]
+id = "filters.feMorphology"
+group = "filters"
+status = "pending"
+tests = []
+note = "feMorphology erode / dilate."
+
+[[feature]]
+id = "filters.feOffset"
+group = "filters"
+status = "pending"
+tests = []
+note = "feOffset."
+
+[[feature]]
+id = "filters.feSpecularLighting"
+group = "filters"
+status = "pending"
+tests = []
+note = "feSpecularLighting."
+
+[[feature]]
+id = "filters.feTile"
+group = "filters"
+status = "pending"
+tests = []
+note = "feTile."
+
+[[feature]]
+id = "filters.feTurbulence"
+group = "filters"
+status = "pending"
+tests = []
+note = "feTurbulence."
+
+[[feature]]
+id = "filters.light-sources"
+group = "filters"
+status = "pending"
+tests = []
+note = "feDistantLight, fePointLight, feSpotLight and lighting-color."
+
+[[feature]]
+id = "filters.css-filter-functions"
+group = "filters"
+status = "pending"
+tests = []
+note = "CSS filter functions: blur(), drop-shadow(), grayscale(), ..."
+
+[[feature]]
+id = "filters.color-interpolation-filters"
+group = "filters"
+status = "pending"
+tests = []
+note = "color-interpolation-filters."
+
+[[feature]]
+id = "filters.enable-background"
+group = "filters"
+status = "pending"
+tests = []
+note = "enable-background and the BackgroundImage input."
+
+[[feature]]
+id = "filters.blend-modes"
+group = "filters"
+status = "pending"
+tests = []
+note = "CSS mix-blend-mode and isolation."
+
+# ======== css: CSS ========
+
+[[feature]]
+id = "css.style-attribute"
+group = "css"
+status = "pending"
+tests = []
+note = "Declarations in style attributes."
+
+[[feature]]
+id = "css.style-element"
+group = "css"
+status = "pending"
+tests = []
+note = "style elements: several sheets, CDATA, comments, media and type attributes."
+
+[[feature]]
+id = "css.selector-type"
+group = "css"
+status = "pending"
+tests = []
+note = "Type selectors."
+
+[[feature]]
+id = "css.selector-class"
+group = "css"
+status = "pending"
+tests = []
+note = "Class selectors (class attribute with several classes)."
+
+[[feature]]
+id = "css.selector-id"
+group = "css"
+status = "pending"
+tests = []
+note = "Id selectors."
+
+[[feature]]
+id = "css.selector-universal"
+group = "css"
+status = "pending"
+tests = []
+note = "The universal selector *."
+
+[[feature]]
+id = "css.selector-attribute"
+group = "css"
+status = "pending"
+tests = []
+note = "Attribute selectors [a], [a=v], ..."
+
+[[feature]]
+id = "css.selector-pseudo-class"
+group = "css"
+status = "pending"
+tests = []
+note = ":first-child, :nth-child(), :not(), and dynamic ones like :hover (never match a static drawing)."
+
+[[feature]]
+id = "css.selector-pseudo-element"
+group = "css"
+status = "pending"
+tests = []
+note = "::before / ::after and the like (no effect on SVG)."
+
+[[feature]]
+id = "css.combinator-descendant"
+group = "css"
+status = "pending"
+tests = []
+note = "The descendant combinator."
+
+[[feature]]
+id = "css.combinator-child"
+group = "css"
+status = "pending"
+tests = []
+note = "The child combinator >."
+
+[[feature]]
+id = "css.combinator-sibling"
+group = "css"
+status = "pending"
+tests = []
+note = "The sibling combinators + and ~."
+
+[[feature]]
+id = "css.cascade"
+group = "css"
+status = "pending"
+tests = []
+note = "Specificity, source order, !important; presentation attribute < sheet < style attribute."
+
+[[feature]]
+id = "css.inheritance"
+group = "css"
+status = "pending"
+tests = []
+note = "Inherited properties and the inherit keyword."
+
+[[feature]]
+id = "css.at-import"
+group = "css"
+status = "pending"
+tests = []
+note = "@import (e.g. web fonts): not fetched."
+
+[[feature]]
+id = "css.at-media"
+group = "css"
+status = "pending"
+tests = []
+note = "@media rules."
+
+[[feature]]
+id = "css.at-font-face"
+group = "css"
+status = "pending"
+tests = []
+note = "@font-face web fonts."
+
+[[feature]]
+id = "css.at-other"
+group = "css"
+status = "pending"
+tests = []
+note = "@charset, @namespace, @supports, @page, @layer."
+
+[[feature]]
+id = "css.custom-properties"
+group = "css"
+status = "pending"
+tests = []
+note = "Custom properties and var()."
+
+[[feature]]
+id = "css.calc"
+group = "css"
+status = "pending"
+tests = []
+note = "calc() in lengths."
+
+[[feature]]
+id = "css.non-svg-properties"
+group = "css"
+status = "pending"
+tests = []
+note = "CSS properties without SVG meaning (e.g. text-align) are ignored without harm."
+
+# ======== parsing: 容错解析 ========
+
+[[feature]]
+id = "parsing.lenient-recovery"
+group = "parsing"
+status = "pending"
+tests = []
+note = "A document that is not well-formed is parsed as a browser shows it (HTML5 rules), with XML_RECOVERED."
+
+[[feature]]
+id = "parsing.html-entities"
+group = "parsing"
+status = "pending"
+tests = []
+note = "HTML named entities (&times;) that XML does not define are decoded; nothing after them is lost. Existing tests/test_robustness.py::test_html_entity_does_not_lose_the_rest_of_the_drawing asserts the characters only (no text box positions)."
+
+[[feature]]
+id = "parsing.mismatched-tags"
+group = "parsing"
+status = "pending"
+tests = []
+note = "Mismatched or unclosed tags do not lose the rest of the drawing. Existing tests/test_robustness.py::test_mismatched_tag_does_not_lose_the_rest_of_the_drawing asserts the characters only (no text box positions)."
+
+[[feature]]
+id = "parsing.broken-attributes"
+group = "parsing"
+status = "pending"
+tests = []
+note = "A missing attribute quote or a malformed attribute does not lose the rest of the drawing. Existing test_robustness.py::test_missing_attribute_quote_does_not_lose_the_rest_of_the_drawing asserts presence only (no positions)."
+
+[[feature]]
+id = "parsing.unusable-input"
+group = "parsing"
+status = "supported"
+tests = [
+    "tests/test_robustness.py::test_unusable_input_fails_with_a_code_and_writes_nothing",
+]
+note = "Input that is not SVG, is empty, truncated or has only definitions fails with a code (INVALID_SVG / EMPTY_SVG) and writes nothing."
+
+[[feature]]
+id = "parsing.external-entities"
+group = "parsing"
+status = "supported"
+tests = [
+    "tests/test_robustness.py::test_external_entity_is_not_resolved",
+]
+note = "External entities (XXE) are never resolved."
+
+[[feature]]
+id = "parsing.internal-entities"
+group = "parsing"
+status = "pending"
+tests = []
+note = "Entities declared in an internal DOCTYPE subset (Illustrator exports)."
+
+[[feature]]
+id = "parsing.encoding"
+group = "parsing"
+status = "pending"
+tests = []
+note = "XML declaration with a non-UTF-8 encoding; non-UTF-8 bytes fail with NOT_UTF8 (test_robustness.py::test_input_that_is_not_utf8_fails_with_a_code pins the code; whether a declared Latin-1 file should convert is open)."
+
+[[feature]]
+id = "parsing.byte-order-mark"
+group = "parsing"
+status = "pending"
+tests = []
+note = "A UTF-8 byte-order mark (convert_file strips it; convert_text does not)."
+
+[[feature]]
+id = "parsing.missing-namespace"
+group = "parsing"
+status = "pending"
+tests = []
+note = "An svg root without xmlns."
+
+[[feature]]
+id = "parsing.foreign-namespaces"
+group = "parsing"
+status = "pending"
+tests = []
+note = "Elements and attributes of other namespaces (Inkscape, sodipodi, data-*, aria-*) are ignored."
+
+[[feature]]
+id = "parsing.comments-and-pis"
+group = "parsing"
+status = "pending"
+tests = []
+note = "Comments and processing instructions (incl. xml-stylesheet)."
+
+[[feature]]
+id = "parsing.cdata"
+group = "parsing"
+status = "pending"
+tests = []
+note = "CDATA sections in text and style."
+
+[[feature]]
+id = "parsing.character-references"
+group = "parsing"
+status = "pending"
+tests = []
+note = "Character references &#NNN; / &#xHHH;."
+
+[[feature]]
+id = "parsing.invalid-values"
+group = "parsing"
+status = "pending"
+tests = []
+note = "Unparseable attribute values (bad colours, lengths, unknown units) are ignored rather than aborting the drawing."
+
+[[feature]]
+id = "parsing.unknown-elements"
+group = "parsing"
+status = "pending"
+tests = []
+note = "Unknown elements in the SVG namespace are not drawn; their siblings are."
+
+# ======== nonrendered: 不渲染项 ========
+
+[[feature]]
+id = "nonrendered.display-none"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "display=none on elements and groups (also inside use and defs)."
+
+[[feature]]
+id = "nonrendered.visibility"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "visibility hidden / collapse; a visible child of a hidden group is drawn."
+
+[[feature]]
+id = "nonrendered.metadata"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "title, desc, metadata are not drawn."
+
+[[feature]]
+id = "nonrendered.animation"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "SMIL animate, animateColor, animateMotion, animateTransform, set, mpath and their attributes: the static (base) value is drawn."
+
+[[feature]]
+id = "nonrendered.css-animation"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "@keyframes and the animation-* / transition-* properties."
+
+[[feature]]
+id = "nonrendered.script"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "script elements and on* event attributes are never run."
+
+[[feature]]
+id = "nonrendered.foreign-object"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "foreignObject (HTML content)."
+
+[[feature]]
+id = "nonrendered.interactivity"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "cursor element and property, pointer-events, user-select."
+
+[[feature]]
+id = "nonrendered.rendering-hints"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "shape-rendering, text-rendering, color-rendering hints."
+
+[[feature]]
+id = "nonrendered.inert-attributes"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "version, baseProfile, zoomAndPan, contentScriptType, contentStyleType, externalResourcesRequired, xlink:type/role/arcrole/title/show/actuate."
+
+[[feature]]
+id = "nonrendered.view"
+group = "nonrendered"
+status = "pending"
+tests = []
+note = "The view element and viewTarget."

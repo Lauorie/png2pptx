@@ -1,6 +1,7 @@
 """Font properties of SVG text as inherited, and the face PowerPoint and WPS will actually draw it with."""
 from __future__ import annotations
 
+import os
 import re
 from functools import lru_cache
 from typing import List, Optional
@@ -117,9 +118,9 @@ def east_asian_for(families: str, text: Text) -> Face:
 
 @lru_cache(maxsize=16)
 def measuring_font(path: str):
-    """A font file at size 1000; FILE.ttc#N is the Nth face of a collection."""
+    """A font file at size 1000; FILE.ttc#N is the Nth face of a collection, ~ the home of the running user."""
     file, _, index = path.partition("#")
-    return ImageFont.truetype(file, 1000, index=int(index or 0))
+    return ImageFont.truetype(os.path.expanduser(file), 1000, index=int(index or 0))
 
 
 def content_of(el) -> str:
