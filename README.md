@@ -32,7 +32,9 @@ sam3-service/         SAM3 服务相对原仓库的补丁
 
 ## 2. CPU 机的准备
 
-已验证的环境：Ubuntu 24.04，16 vCPU，32 GiB 内存。
+要求 Ubuntu 24.04（LibreOffice 24.2）。已验证的机器：16 vCPU，32 GiB 内存。
+
+精修的最后一步用 LibreOffice 把 PPTX 渲染出来与原图比对，比对结果决定取舍，所以 LibreOffice 的版本属于运行条件。Ubuntu 22.04 自带的 LibreOffice 7.3 画径向渐变的方式不同：全流程可以跑通，但测试 `test_radial_gradients_are_drawn_as_svg_spreads_them` 失败，含径向渐变的图结果会与验证过的版本不一致。
 
 系统软件：
 
@@ -44,7 +46,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh      # uv，用来建 Python 3.1
 
 | 软件 | 用途 | 已验证版本 |
 | --- | --- | --- |
-| LibreOffice（`soffice`） | 精修的最后一步把 PPTX 渲染出来与原图比对 | 24.2.7 |
+| LibreOffice（`soffice`） | 精修的最后一步把 PPTX 渲染出来与原图比对 | 24.2.7（要求 24.2） |
 | poppler-utils（`pdftocairo`） | 同上，PDF 转 PNG | 24.02 |
 | fonts-liberation、fonts-noto-cjk | 文字度量与渲染。PowerPoint/WPS 中的 Arial、Times New Roman、Courier New、微软雅黑、宋体用它们按度量兼容字体代替，映射见 `svg-refine/src/svgrefine/fonts.conf` | — |
 | ssh / scp | 向 SAM3 服务所在机器传图、取结果 | — |
@@ -82,8 +84,9 @@ cd ../..
 #   hf download facebook/sam3 sam3.pt --local-dir /data/models/sam3
 sha256sum /data/models/sam3/sam3.pt   # 9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e
 
-# 环境（只建 SAM3 的）
-PNG2PPTX_SKIP_SENSENOVA=1 PNG2PPTX_BASE_PYTHON=python3.12 bash deploy/standalone/setup_gpu_envs.sh /data/png2pptx-envs
+# 环境（只建 SAM3 的，约 5 GB）。需要一个 CPython 3.12；系统没有时用 uv 装
+uv python install 3.12
+PNG2PPTX_SKIP_SENSENOVA=1 PNG2PPTX_BASE_PYTHON=$(uv python find 3.12) bash deploy/standalone/setup_gpu_envs.sh /data/png2pptx-envs
 
 # 启动：前台运行，约 1–2 分钟就绪，交给 systemd / supervisor / 容器托管
 PNG2PPTX_SAM_PYTHON=/data/png2pptx-envs/sam3/bin/python \
@@ -98,7 +101,7 @@ curl -s http://127.0.0.1:18103/health      # "phase": "ready" 即就绪
 
 服务按文件路径收发数据，所以精修端通过 ssh 把图片放到 GPU 机上、在 GPU 机上请求服务、再把结果取回。需要：
 
-- CPU 机能免密 ssh 登录 GPU 机（`ssh -p 端口 用户@主机` 不出现密码提示）；
+- CPU 机能免密 ssh 登录 GPU 机（`ssh -p 端口 用户@主机` 不出现密码提示）。两者是同一台机器时同样经 ssh 访问本机，`ssh_target` 可以写 `~/.ssh/config` 里的主机别名；
 - GPU 机上有一个可写目录，供精修端放每次请求的文件（配置里的 `remote_dir`）。该目录下的文件不会自动清理，每张图约 1–5 MB，需要定期删除旧的子目录。
 
 服务一次处理一个请求，忙时返回 503，精修端会等待重试，因此多个精修进程可以共用一个服务。
