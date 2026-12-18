@@ -1,0 +1,15 @@
+# systemd unit for the SAM3 service. Replace both paths, then:
+#   sudo cp png2pptx-sam3.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   sudo systemctl enable --now png2pptx-sam3
+[Unit]
+Description=png2pptx SAM3 segmentation service
+After=network.target
+
+[Service]
+ExecStart=/bin/bash /PATH/TO/png2pptx/sam3-service/start.sh /PATH/TO/sam3 18103
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -3,6 +3,8 @@
 !/.gitignore
 !/.env.example
 !/README.md
+!/docs/
+!/examples/
 !/bin/
 !/scripts/
 !/png2svg/
