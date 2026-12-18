@@ -8,20 +8,19 @@
 
 | 部分 | 运行内容 | 要求 |
 | --- | --- | --- |
-| GPU 机 | SAM3 分割服务（常驻进程） | 1 块 NVIDIA GPU，显存 ≥ 12 GiB（实占约 7.5 GiB）；磁盘 20 GB；能访问 GitHub、Hugging Face、PyPI |
+| GPU 机 | SAM3 分割服务（常驻进程） | 1 块 NVIDIA GPU，显存 ≥ 12 GiB（实占约 7.5 GiB）；磁盘 25 GB；能访问 GitHub、Hugging Face、PyPI |
 | CPU 机 | `bin/png2pptx`（按任务调用，无常驻进程） | Ubuntu 24.04；每路并行需 1 个核和 5 GiB 内存（建议 8 核 16 GiB 起）；磁盘 5 GB；能访问 Google Gemini API、GitHub、PyPI；能 ssh 到 GPU 机 |
 
-需要事先准备的三样东西：
+需要事先准备的两样东西：
 
 | 准备项 | 用途 | 获取方式 |
 | --- | --- | --- |
 | Gemini API key | 出图 | Google AI Studio，必须属于**付费**项目（免费额度对所用模型为 0） |
-| SAM3 原版权重 `sam3.pt` | 识别照片 | Hugging Face `facebook/sam3`，需登录并在页面上申请访问，通过后下载（步骤 G2） |
 | CPU 机到 GPU 机的免密 ssh | 精修调用 SAM3 | 步骤 C4 |
 
-微调权重（10 GB）由安装脚本自动下载，不需要准备。
+SAM3 的两份权重（原版 `sam3.pt` 3.3 GB、微调版 `best.pt` 10 GB）放在 <https://huggingface.co/Laurie/Sams>，由安装脚本自动下载并校验，不需要准备。
 
-部署顺序：先 GPU 机（G1–G4），再 CPU 机（C1–C6）。
+部署顺序：先 GPU 机（G1–G3），再 CPU 机（C1–C6）。
 
 ---
 
@@ -37,30 +36,21 @@ curl -LsSf https://astral.sh/uv/install.sh | sh && export PATH="$HOME/.local/bin
 
 成功标志：`uv --version` 和 `nvidia-smi` 都有输出。
 
-### G2. 下载 SAM3 原版权重
-
-在 <https://huggingface.co/facebook/sam3> 登录并申请访问，通过后：
+### G2. 安装服务
 
 ```bash
-uvx --from huggingface_hub hf auth login          # 粘贴 Hugging Face 的访问令牌
-uvx --from huggingface_hub hf download facebook/sam3 sam3.pt --local-dir /data/models/sam3
+bash sam3-service/install.sh /data/png2pptx-sam3
 ```
 
-成功标志：`/data/models/sam3/sam3.pt` 存在，大小 3450062241 字节。路径可以换成别处，后面用同一个路径即可。
-
-### G3. 安装服务
-
-```bash
-SAM3_ORIGINAL=/data/models/sam3/sam3.pt bash sam3-service/install.sh /data/png2pptx-sam3
-```
-
-脚本依次做五件事，每件完成后打印一行 `[n/5]`：校验 `sam3.pt` 的 SHA-256；克隆服务代码（`Lauorie/png2pptx-20261123` 的提交 `7d36dd3`）并打上本仓库的补丁；下载微调权重 `best.pt`（10 GB）并校验；建 Python 环境（torch 等，约 5 GB）；写出 `service.env`。
+脚本依次做五件事，每件开始时打印一行 `[n/5]`：下载原版权重 `sam3.pt`（3.3 GB）并校验 SHA-256；克隆服务代码（`Lauorie/png2pptx-20261123` 的提交 `7d36dd3`）并打上本仓库的补丁；下载微调权重 `best.pt`（10 GB）并校验；建 Python 环境（torch 等，约 5 GB）；写出 `service.env`。
 
 耗时取决于网速，实测 20–40 分钟。中断后重新执行同一条命令即可，已完成的步骤会跳过，下载会续传。
 
+机器上已有 `sam3.pt` 时，可以用 `SAM3_ORIGINAL=/已有路径/sam3.pt bash sam3-service/install.sh /data/png2pptx-sam3` 跳过这份下载。无法访问 Hugging Face 的机器，先在别处用 `hf download Laurie/Sams --local-dir 目录` 下载，把 `sam3.pt` 放到 `/data/png2pptx-sam3/weights/sam3.pt`、`best.pt` 放到 `/data/png2pptx-sam3/repo/weights/sam3_best_epoch7/best.pt`（先执行一次脚本让它建好目录），再重新执行脚本。
+
 成功标志：最后一行是 `installed. Start with: bash .../start.sh /data/png2pptx-sam3`。
 
-### G4. 启动服务
+### G3. 启动服务
 
 先在前台试一次：
 
@@ -155,7 +145,7 @@ cp svg-refine/configs/sam3.example.json svg-refine/configs/sam3.json
 | --- | --- | --- |
 | `ssh_target` | C4 里用的 `用户@GPU机地址` | `"root@10.0.0.8"` |
 | `ssh_port` | ssh 端口（数字） | `22` |
-| `remote_dir` | G4 最后建的目录 | `"/data/png2pptx-jobs"` |
+| `remote_dir` | G3 最后建的目录 | `"/data/png2pptx-jobs"` |
 | `url` | 在 GPU 机上访问服务的地址 | `"http://127.0.0.1:18103"` |
 
 其余内容不要改，包括两处各自的 `"weights"`（一处 `finetuned`、一处 `original`，含义见 ARCHITECTURE.md 第 6 节）。`sam3.json` 不入库。

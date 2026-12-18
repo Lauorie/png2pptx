@@ -136,7 +136,7 @@ flowchart TD
 - 微调是在图表形状类别上做的，微调后的模型对“photo”这类通用概念不再有响应，用它识别照片无效；
 - 部件拆分的效果是在微调版上回归得到的，原版对图表形状的切分粒度没有验证过。
 
-`sam3-service/sam3-service.patch` 为服务增加了这两项能力：一个进程同时加载两套权重、请求里用 `weights` 字段选择；类别名不在预设清单里时按自由文本提示处理。两套权重同时加载占显存约 7.5 GiB。
+`sam3-service/sam3-service.patch` 为服务增加了这两项能力：一个进程同时加载两套权重、请求里用 `weights` 字段选择；类别名不在预设清单里时按自由文本提示处理。两套权重同时加载占显存约 7.5 GiB。两份文件放在 <https://huggingface.co/Laurie/Sams>，由 `sam3-service/install.sh` 下载并校验。
 
 **接口**（服务监听在 GPU 机本地）：
 

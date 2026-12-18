@@ -40,13 +40,13 @@ flowchart LR
 | CPU 机 | Ubuntu 24.04，建议 8 核 16 GiB 起 |
 | GPU 机 | 1 块 NVIDIA GPU，显存 ≥ 12 GiB |
 | Gemini API key | 付费项目的 key |
-| SAM3 原版权重 | Hugging Face `facebook/sam3`，需申请访问 |
+| SAM3 权重（两份） | 安装脚本自动从 <https://huggingface.co/Laurie/Sams> 下载 |
 
 部署步骤的概要（完整命令和每步的成功标志见 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)）：
 
 ```bash
 # GPU 机
-SAM3_ORIGINAL=/data/models/sam3/sam3.pt bash sam3-service/install.sh /data/png2pptx-sam3
+bash sam3-service/install.sh /data/png2pptx-sam3
 bash sam3-service/start.sh /data/png2pptx-sam3
 
 # CPU 机
