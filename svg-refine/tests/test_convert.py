@@ -166,3 +166,43 @@ def test_lines_written_with_indentation_between_them_stay_whole(tmp_path: Path) 
     </text>
 </svg>""")
     assert [["".join(box).strip("  ")] for box in boxes] == [["News of"], ["AI crises"]], boxes
+
+
+OUTLINED = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120">'
+            '<rect width="400" height="120" fill="#3060c0"/>'
+            '<text x="20" y="80" font-size="60" font-weight="700" style="font-family: Arial" fill="#e03080" {outline}>'
+            'Data</text></svg>')
+
+
+def test_an_outline_painted_beneath_the_letters_takes_nothing_from_them() -> None:
+    """paint-order: stroke puts a text's stroke under its fill. The letters are drawn whole, in their colour, with
+    the outline around them; without it the stroke lies over them."""
+    def shares(outline: str) -> tuple:
+        root = etree.fromstring(OUTLINED.format(outline=outline))
+        renderer = Renderer(root, canvas_of(root, (400, 120)))
+        image = renderer.render(range(len(renderer.drawn)), background=(255, 255, 255))[:, :, :3].astype(int)
+        pink = (np.abs(image - (0xE0, 0x30, 0x80)).max(axis=2) < 40).mean()
+        white = (image.min(axis=2) > 230).mean()
+        return pink, white
+
+    plain, _ = shares("")
+    beneath, around = shares('stroke="#ffffff" stroke-width="10" paint-order="stroke fill"')
+    over, _ = shares('stroke="#ffffff" stroke-width="10"')
+    assert beneath >= 0.9 * plain and around > 0.02, (plain, beneath, around)
+    assert over < 0.5 * plain, (plain, over)
+
+
+def test_an_outlined_text_is_written_with_a_glow_and_no_line_over_its_letters(tmp_path: Path) -> None:
+    """PowerPoint and WPS draw a run's line over its fill. The outline beneath a text becomes a glow of its colour;
+    a stroke the SVG paints over the letters stays the run's line."""
+    def run_properties(outline: str, folder: str) -> str:
+        (tmp_path / folder).mkdir()
+        _texts(tmp_path / folder, OUTLINED.format(outline=outline))
+        slide = zipfile.ZipFile(tmp_path / folder / "out" / "t.pptx").read("ppt/slides/slide1.xml").decode()
+        return re.search(r"<a:rPr.*?</a:rPr>", slide, re.S).group(0)
+
+    beneath = run_properties('stroke="#ffffff" stroke-width="10" paint-order="stroke fill"', "beneath")
+    assert "<a:ln" not in beneath and re.search(r'<a:glow rad="\d+"><a:srgbClr val="FFFFFF"', beneath), beneath
+    assert beneath.index("<a:solidFill") < beneath.index("<a:effectLst") < beneath.index("<a:latin"), beneath
+    over = run_properties('stroke="#ffffff" stroke-width="10"', "over")
+    assert "<a:ln" in over and "<a:glow" not in over, over

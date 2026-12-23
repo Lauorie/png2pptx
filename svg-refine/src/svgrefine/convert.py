@@ -386,7 +386,9 @@ def patch() -> None:
     inline_css = prepare.inline_css
 
     def inlined(root: etree._Element) -> int:
-        return inline_css(root) + resolve_paints(root) + user_gradients_in_document(root) + chunk_spaces(root)
+        changed = inline_css(root) + resolve_paints(root) + user_gradients_in_document(root) + chunk_spaces(root)
+        STATE["outlined"] = outlined_texts(root)
+        return changed
 
     prepare.inline_css = inlined
     mixin = writer_elements.DrawingMLElementMixin
@@ -450,6 +452,41 @@ def take_backdrop(svg: bytes) -> Tuple[bytes, Optional[str]]:
     return etree.tostring(root), fill[1:].upper()
 
 
+def outlined_texts(root: etree._Element) -> set:
+    """What the texts read whose stroke is painted beneath their fill (paint-order: stroke): an outline around the
+    letters. svg2ooxml writes any stroke of a text as the run's a:ln, which PowerPoint and WPS draw over the fill,
+    half its width inside the letters."""
+    found = set()
+    for text in root.iter(f"{{{SVG_NS}}}text"):
+        order = (_resolved(text, "paint-order") or "normal").split()
+        stroke = _resolved(text, "stroke") or "none"
+        if order[:1] == ["stroke"] and stroke != "none":
+            found.add("".join("".join(text.itertext()).split()))
+    return found
+
+
+def _glow(sp: etree._Element) -> int:
+    """The outline of an outlined text as a glow of its colour as wide as the outline stood out: the one text
+    effect PowerPoint and WPS draw behind the letters. Returns the runs changed."""
+    changed = 0
+    for run in sp.iter(f"{{{A_NS}}}rPr", f"{{{A_NS}}}endParaRPr"):
+        line = run.find(f"{{{A_NS}}}ln")
+        colour = line.find(f"{{{A_NS}}}solidFill") if line is not None else None
+        if colour is None:
+            continue
+        effects = etree.Element(f"{{{A_NS}}}effectLst")
+        glow = etree.SubElement(effects, f"{{{A_NS}}}glow", rad=str(max(1, int(line.get("w") or 0) // 2)))
+        glow.extend(deepcopy(c) for c in colour)
+        run.remove(line)
+        fills = [c for c in run if etree.QName(c).localname in {"noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"}]
+        if fills:
+            fills[-1].addnext(effects)
+        else:
+            run.insert(0, effects)
+        changed += 1
+    return changed
+
+
 def _lift(sp: etree._Element, raise_em: float) -> int:
     """How far a text frame sits too low, in EMU: svg2ooxml puts its top LINE_ASCENT of the unshifted runs' size
     above the baseline, a renderer puts the baseline LINE_ASCENT + raise_em of the largest written size below it."""
@@ -462,7 +499,7 @@ def _lift(sp: etree._Element, raise_em: float) -> int:
     return round(((LINE_ASCENT + raise_em) * largest - LINE_ASCENT * plain) / 100 * 12700)
 
 
-def finish_slide(pptx: Path, colour: Optional[str], raise_em: float) -> None:
+def finish_slide(pptx: Path, colour: Optional[str], raise_em: float, outlined: set) -> None:
     """Set the slide background, lift every text frame to where its first baseline belongs, and kern every run at
     every size: LibreOffice always kerns, the refiner judges kerned text, and PowerPoint, by the presentation's
     default text style, kerns only from 12 pt up."""
@@ -477,6 +514,8 @@ def finish_slide(pptx: Path, colour: Optional[str], raise_em: float) -> None:
                 for sp in root.iter(f"{{{P_NS}}}sp"):
                     body, xfrm = sp.find(f"{{{P_NS}}}txBody"), sp.find(f"{{{P_NS}}}spPr/{{{A_NS}}}xfrm")
                     off = xfrm.find(f"{{{A_NS}}}off") if xfrm is not None else None
+                    if body is not None and "".join("".join(body.itertext()).split()) in outlined:
+                        _glow(sp)
                     if body is not None and off is not None:
                         # Up the text's own lines: a frame turned clockwise by rot lifts along (sin, -cos).
                         turn, lift = math.radians(int(xfrm.get("rot") or 0) / 60000), _lift(sp, raise_em)
@@ -521,7 +560,8 @@ def main() -> None:
         result = converter.convert_file(staged, target)
         staged.unlink()
         if result.ok:
-            finish_slide(target, backdrop or STATE["names"].get("__slide_background__"), args.text_raise_em)
+            finish_slide(target, backdrop or STATE["names"].get("__slide_background__"), args.text_raise_em,
+                         STATE.get("outlined", set()))
         failed += not result.ok
         print(json.dumps({"name": svg.stem, "ok": result.ok, "seconds": result.seconds, "error": result.error_message,
                           "code": str(result.error_code)}, ensure_ascii=False), flush=True)

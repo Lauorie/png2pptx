@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from copy import deepcopy
 from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
@@ -216,3 +217,32 @@ def for_cairo_text(root, css: str) -> None:
             continue                             # per-character positions: left as cairosvg draws them
         _kerned(nodes, css)
         _anchored(text, nodes, css)
+    for text in list(root.iter(f"{{{SVG}}}text")):
+        _stroke_beneath(text, css)
+
+
+def stroke_first(node, css: str) -> bool:
+    """Whether a text is outlined: its stroke painted first, beneath its fill (paint-order), so that the outline
+    stands around the letters and takes nothing from them."""
+    order = (css_value(node, css, "paint-order") or "normal").split()
+    stroke = css_value(node, css, "stroke") or "none"
+    return order[:1] == ["stroke"] and stroke != "none" and (_number(css_value(node, css, "stroke-width") or "1") or 0) > 0
+
+
+def _stroke_beneath(text, css: str) -> None:
+    """cairosvg knows no paint-order and strokes over the fill: an outlined text is drawn as two, the outline
+    and then the letters over it."""
+    if not stroke_first(text, css):
+        return
+    outline = deepcopy(text)
+    outline.tail = None
+    for node in [outline, *outline.iter(TSPAN)]:
+        _styled(node, fill="none")
+    for node in [text, *text.iter(TSPAN)]:
+        _styled(node, stroke="none")
+    text.addprevious(outline)
+
+
+def _styled(node, **props: str) -> None:
+    kept = [d.strip() for d in re.sub(r"(%s)\s*:[^;]*;?" % "|".join(props), "", node.get("style") or "").split(";") if d.strip()]
+    node.set("style", "; ".join(kept + [f"{k}: {v}" for k, v in props.items()]))

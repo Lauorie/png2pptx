@@ -451,11 +451,22 @@ def _accepts(result: Score, standard: Fidelity, strict: bool) -> bool:
 
 
 def _written_anyway(trials: List[_Trial]) -> Optional[_Trial]:
-    """The version of a label written when none passes: a label is text on the slide whatever it looks like (as
-    pixels nobody can edit it), so the one that reproduces the original best is taken. By the standard alone: how
-    a version fits the glyphs found says little here, where often it is the glyphs that were found wrong (a
-    version fitted to them comes out a fraction of the size, and the model's own, where it stood, was right)."""
-    return max(trials, key=lambda t: (t.result.share, -t.result.flaw), default=None)
+    """The version of a label written when none both passes and fits: a label is text on the slide whatever it
+    looks like (as pixels nobody can edit it), so the one that reproduces the original best is taken. By the
+    standard alone: how a version fits the glyphs found says little here, where often it is the glyphs that were
+    found wrong (a version fitted to them comes out a fraction of the size, and the model's own, where it stood,
+    was right). One in another weight or kind of face than the model named only when it is the better on both
+    counts of the standard, the share reproduced and the largest flaw left: where they disagree the standard
+    does not tell the faces apart, and the model's word stands."""
+    def order(t: _Trial) -> Tuple[float, int]:
+        return (t.result.share, -t.result.flaw)
+
+    best = max(trials, key=order, default=None)
+    named = [t for t in trials if variant_of(t.action) == "named"]
+    if best is None or not named or best in named:
+        return best
+    own = max(named, key=order)
+    return best if best.result.share >= own.result.share and best.result.flaw <= own.result.flaw else own
 
 
 def decide(scene: Scene, cfg: Config, hints: Dict[int, Tuple[int, int, int, int]],
