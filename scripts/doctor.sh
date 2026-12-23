@@ -32,7 +32,10 @@ done
 if "$PY" -c 'import svgrefine, cv2, cairosvg, vtracer, rapidocr_onnxruntime, requests' 2> /dev/null; then ok "environment svg-refine/.venv"; else bad "environment svg-refine/.venv is missing or incomplete" "bash scripts/setup.sh"; fi
 if "$ROOT/svg-to-pptx/.venv/bin/python" -c 'import svgpptx, svg2ooxml' 2> /dev/null; then ok "environment svg-to-pptx/.venv"; else bad "environment svg-to-pptx/.venv is missing or incomplete" "bash scripts/setup.sh"; fi
 
-if [ -z "${GEMINI_API_KEY:-}" ] && [ -f "$ROOT/.env" ]; then set -a; . "$ROOT/.env"; set +a; fi
+# Only this one line of .env is read: the file may hold other services' entries that are not shell assignments.
+if [ -z "${GEMINI_API_KEY:-}" ] && [ -f "$ROOT/.env" ]; then
+  GEMINI_API_KEY=$(sed -n 's/^GEMINI_API_KEY=//p' "$ROOT/.env" | tail -1 | tr -d '"'"'"'\r')
+fi
 if [ -z "${GEMINI_API_KEY:-}" ]; then
   bad "GEMINI_API_KEY is not set" "export it, or write it into $ROOT/.env (see .env.example)"
 else

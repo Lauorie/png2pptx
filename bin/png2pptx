@@ -27,7 +27,10 @@ CONFIG=$(realpath "$CONFIG")
 OUT=$(realpath -m "$1"); shift
 IMAGES=(); for image in "$@"; do IMAGES+=("$(realpath "$image")"); done
 
-if [ -z "${GEMINI_API_KEY:-}" ] && [ -f "$ROOT/.env" ]; then set -a; . "$ROOT/.env"; set +a; fi
+# Only this one line of .env is read: the file may hold other services' entries that are not shell assignments.
+if [ -z "${GEMINI_API_KEY:-}" ] && [ -f "$ROOT/.env" ]; then
+  GEMINI_API_KEY=$(sed -n 's/^GEMINI_API_KEY=//p' "$ROOT/.env" | tail -1 | tr -d '"'"'"'\r')
+fi
 [ -n "${GEMINI_API_KEY:-}" ] || { echo "GEMINI_API_KEY is not set" >&2; exit 2; }
 export GEMINI_API_KEY
 
