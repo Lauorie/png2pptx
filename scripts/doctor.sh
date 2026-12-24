@@ -2,13 +2,16 @@
 # Check that this machine can run bin/png2pptx: tools, fonts, environments, configuration, the SAM3 service
 # and the Gemini key. Every line is one check; a failed one says what to do.
 #
-#   bash scripts/doctor.sh [-c CONFIG]        (default: svg-refine/configs/sam3.json)
+#   bash scripts/doctor.sh [-c CONFIG] [-d]   (default: svg-refine/configs/sam3.json)
+#
+#   -d  check only what bin/png2pptx-direct needs: no configuration, no SAM3 service
 #
 # Exit status 0 when every check passes.
 set -uo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 CONFIG="$ROOT/svg-refine/configs/sam3.json"
-while getopts "c:" opt; do case "$opt" in c) CONFIG=$OPTARG ;; *) exit 2 ;; esac; done
+DIRECT=0
+while getopts "c:d" opt; do case "$opt" in c) CONFIG=$OPTARG ;; d) DIRECT=1 ;; *) exit 2 ;; esac; done
 PY="$ROOT/svg-refine/.venv/bin/python"
 failed=0
 ok() { echo "[ ok ] $1"; }
@@ -42,6 +45,11 @@ else
   code=$(printf 'header = "x-goog-api-key: %s"\n' "$GEMINI_API_KEY" | curl -s -o /dev/null -m 30 -w '%{http_code}' -K - \
     "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
   if [ "$code" = 200 ]; then ok "Gemini key accepted (whether its project is paid shows on the first conversion)"; else bad "Gemini API answered HTTP $code" "check the key, and that this machine reaches generativelanguage.googleapis.com"; fi
+fi
+
+if [ "$DIRECT" = 1 ]; then
+  if [ "$failed" -gt 0 ]; then echo "$failed check(s) failed"; exit 1; fi
+  echo "all checks passed"; exit 0
 fi
 
 if [ ! -f "$CONFIG" ]; then

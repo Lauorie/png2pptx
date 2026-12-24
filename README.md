@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 从空机器到跑通的逐步部署手册，每一步有成功标志；调用方式、耗时、排查、维护 | 部署和运维 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 系统组成、算法流程、SAM3 两套权重的分工、产物与报告字段、配置说明、验证情况 | 需要理解或修改系统的人 |
+| [docs/DIRECT.md](docs/DIRECT.md) | 直接转换模式 `bin/png2pptx-direct`：不经过精修、不需要 GPU 机的部署、调用方式和输出性质 | 部署和运维 |
 
 ## 系统概览
 
@@ -65,10 +66,17 @@ bin/png2pptx [-c 配置文件] [-j 并行数] 输出目录 图片...
 
 结果在 `输出目录/pptx/NAME.pptx`。退出码 0 表示全部成功，1 表示有图片失败。同一个输出目录重复调用时只补做未完成的部分。
 
+直接转换模式跳过精修，只需要 CPU 机和 Gemini key，输出不具备本页开头表格里的三项性质（见 [docs/DIRECT.md](docs/DIRECT.md)）：
+
+```bash
+bin/png2pptx-direct [-j 并行数] [-p 提示词文件] 输出目录 图片...
+```
+
 ## 目录
 
 ```
 bin/png2pptx            入口
+bin/png2pptx-direct     直接转换模式的入口
 scripts/setup.sh        建 Python 环境、装字体（CPU 机）
 scripts/doctor.sh       自检（CPU 机）
 sam3-service/           SAM3 服务的安装脚本、启动脚本、systemd 单元、补丁（GPU 机）

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Convert figures (png/jpg/webp) into single-slide PPTX files straight from the model's layered SVG, without refining.
+#
+#   bin/png2pptx-direct [-j JOBS] [-p PROMPT_FILE] OUT_DIR IMAGE...
+#
+#   -j JOBS         figures sent to the model at once (default 4)
+#   -p PROMPT_FILE  the instruction given to the model (default: png2svg/prompts/layered.txt)
+#
+# Needs GEMINI_API_KEY in the environment or in .env beside this repository's README. No GPU service is used.
+# Results: OUT_DIR/pptx/NAME.pptx. A figure done in an earlier call with the same OUT_DIR is not done again.
+# A figure the model returns no SVG for under PROMPT_FILE is asked once more with the model's plain instruction;
+# OUT_DIR/logs/fallback.txt names those figures.
+# Exit status: 0 when every figure has its PPTX, 1 otherwise (the failed names are printed).
+set -uo pipefail
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+JOBS=4
+PROMPT_FILE="$ROOT/png2svg/prompts/layered.txt"
+# A layered SVG carries each object as an embedded bitmap: over 100 MB of markup has been seen for one figure.
+MAX_MARKUP_BYTES=268435456
+MAX_PATH_COST=2000000
+TEXT_RAISE_EM=0.18
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+while getopts "j:p:" opt; do
+  case "$opt" in
+    j) JOBS=$OPTARG ;;
+    p) PROMPT_FILE=$OPTARG ;;
+    *) usage ;;
+  esac
+done
+shift $((OPTIND - 1))
+[ "$#" -ge 2 ] || usage
+[ -f "$PROMPT_FILE" ] || { echo "no prompt at $PROMPT_FILE" >&2; exit 2; }
+PROMPT=$(tr '\n' ' ' < "$PROMPT_FILE" | sed 's/ *$//')
+OUT=$(realpath -m "$1"); shift
+IMAGES=(); for image in "$@"; do IMAGES+=("$(realpath "$image")"); done
+
+# Only this one line of .env is read: the file may hold other services' entries that are not shell assignments.
+if [ -z "${GEMINI_API_KEY:-}" ] && [ -f "$ROOT/.env" ]; then
+  GEMINI_API_KEY=$(sed -n 's/^GEMINI_API_KEY=//p' "$ROOT/.env" | tail -1 | tr -d '"'"'"'\r')
+fi
+[ -n "${GEMINI_API_KEY:-}" ] || { echo "GEMINI_API_KEY is not set" >&2; exit 2; }
+export GEMINI_API_KEY
+
+PY="$ROOT/svg-refine/.venv/bin/python"
+CONVERTER="$ROOT/svg-to-pptx/.venv/bin/python"
+# Inside its own memory-capped scope where systemd allows one (a runaway figure is then killed alone).
+CAPPED=0; systemd-run --user --scope --quiet true 2> /dev/null && CAPPED=1
+capped() {
+  local memory=$1; shift
+  if [ "$CAPPED" = 1 ]; then "$ROOT/svg-to-pptx/bin/capped" -m "$memory" "$@"; else nice -n 10 "$@"; fi
+}
+
+mkdir -p "$OUT/logs"
+NAMES=(); for image in "${IMAGES[@]}"; do name=$(basename "$image"); NAMES+=("${name%.*}"); done
+
+"$PY" -m svgrefine.pad "$OUT/padded" "${IMAGES[@]}" > "$OUT/logs/pad.log" 2>&1 \
+  || { echo "padding failed, see $OUT/logs/pad.log" >&2; exit 1; }
+
+PADDED=(); for name in "${NAMES[@]}"; do PADDED+=("$OUT/padded/$name.png"); done
+capped 2G "$PY" "$ROOT/png2svg/image_to_svg.py" "$OUT/model" "${PADDED[@]}" --workers "$JOBS" --prompt "$PROMPT" \
+  > "$OUT/logs/model.log" 2>&1
+
+PLAIN=(); for name in "${NAMES[@]}"; do [ -f "$OUT/model/svg/$name.svg" ] || PLAIN+=("$OUT/padded/$name.png"); done
+if [ "${#PLAIN[@]}" -gt 0 ]; then
+  capped 2G "$PY" "$ROOT/png2svg/image_to_svg.py" "$OUT/model" "${PLAIN[@]}" --workers "$JOBS" \
+    > "$OUT/logs/model_plain.log" 2>&1
+  for image in "${PLAIN[@]}"; do
+    name=$(basename "$image" .png); [ -f "$OUT/model/svg/$name.svg" ] && echo "$name" >> "$OUT/logs/fallback.txt"
+  done
+fi
+
+SVGS=(); for name in "${NAMES[@]}"; do
+  [ -f "$OUT/model/svg/$name.svg" ] && [ ! -f "$OUT/pptx/$name.pptx" ] && SVGS+=("$OUT/model/svg/$name.svg")
+done
+if [ "${#SVGS[@]}" -gt 0 ]; then
+  capped 4G "$CONVERTER" -I "$ROOT/svg-refine/src/svgrefine/convert.py" "$OUT/pptx" "${SVGS[@]}" \
+    --max-path-cost "$MAX_PATH_COST" --max-markup-bytes "$MAX_MARKUP_BYTES" --text-raise-em "$TEXT_RAISE_EM" \
+    > "$OUT/logs/convert.log" 2>&1
+fi
+
+FAILED=(); for name in "${NAMES[@]}"; do [ -f "$OUT/pptx/$name.pptx" ] || FAILED+=("$name"); done
+echo "$(( ${#NAMES[@]} - ${#FAILED[@]} )) of ${#NAMES[@]} converted: $OUT/pptx"
+if [ "${#FAILED[@]}" -gt 0 ]; then echo "failed: ${FAILED[*]} (logs in $OUT/logs)" >&2; exit 1; fi
